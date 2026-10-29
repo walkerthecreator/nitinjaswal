@@ -12,6 +12,7 @@
     "@calcom/embed-react": "^1.5.2",
     "@radix-ui/react-scroll-area": "^1.2.3",
     "@vercel/analytics": "^1.2.2",
+    "animejs": "^4.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^11.1.3",
