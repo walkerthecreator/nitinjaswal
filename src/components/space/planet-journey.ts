@@ -1,4 +1,5 @@
 import { animate, stagger, type JSAnimation } from "animejs";
+import { createPlanetDither } from "./planet-dither";
 
 // A small rocket orbits each planet while its section is in view, then flies a transfer
 // burn to the next one. Scroll position maps to a "journey" value: even integers are
@@ -12,7 +13,6 @@ type Transfer = {
   len: number;
   coastFrom: number;
   coastTo: number;
-  d: string;
   thExit: number;
   thEnter: number;
 };
@@ -21,12 +21,14 @@ type Layers = { back: SVGGElement; body: SVGGElement; labels: SVGGElement; front
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ORBIT_TILT = -8;
 const PLANET_PITCH = 24;
-const EXIT_ARC = Math.PI * 0.22;
-const ENTRY_ARC = Math.PI * 0.22;
-const SPIRAL_SCALE = 1.3;
-const SATELLITE_RING = 1.5;
-const SATELLITE_SIZE = 22;
-const SATELLITE_SPEED = 0.22;
+// Arrivals and departures are hyperbolic legs: nearly straight far out, bending under the
+// planet's pull until they graze the orbit. ECCENTRICITY sets how hard they bend.
+const ECCENTRICITY = 1.6;
+const ASYMPTOTE = Math.acos(-1 / ECCENTRICITY);
+const LEG_SWEEP = ASYMPTOTE * 0.55;
+const APPROACH_SWEEP = ASYMPTOTE * 0.9;
+// Direction the first approach comes in from, in screen degrees (0 = right, -90 = up).
+const APPROACH_FROM = -35;
 
 const round = (n: number) => +n.toFixed(2);
 const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -37,10 +39,11 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2
 const PLANETS: Planet[] = [
   { kind: "ringed", x: 0, y: 0, r: 150, tilt: -18, spin: 9 },
   { kind: "cratered", x: 780, y: 1000, r: 122, tilt: 14, spin: 13 },
-  // Wider orbit so the rocket clears the ring of stack logos.
-  { kind: "banded", x: -140, y: 2040, r: 172, tilt: -7, spin: 7, orbitScale: 1.3 },
+  { kind: "banded", x: -140, y: 2040, r: 172, tilt: -7, spin: 7 },
   { kind: "beacon", x: 640, y: 3060, r: 96, tilt: 6, spin: 16 },
 ];
+
+const KIND_INDEX: Record<PlanetKind, number> = { ringed: 0, cratered: 1, banded: 2, beacon: 3 };
 
 const orbitRx = (p: Planet) => (p.r * 1.75 + 46) * (p.orbitScale ?? 1);
 const orbitRy = (p: Planet) => orbitRx(p) * 0.5;
@@ -75,67 +78,89 @@ function orbitPoint(index: number, th: number) {
   };
 }
 
-function orbitAngleToward(index: number, dx: number, dy: number) {
+// Work in a frame where the orbit is a circle (tilt undone, y stretched by rx / ry). Conics are
+// built there and squashed back, so every leg meets the ellipse tangentially wherever it joins.
+function circleAngle(index: number, dx: number, dy: number) {
   const p = PLANETS[index];
-  const a = Math.atan2(dy, dx) - toRad(ORBIT_TILT);
-  return Math.atan2(-Math.cos(a) / orbitRx(p), Math.sin(a) / orbitRy(p));
-}
-
-function spiralPoint(index: number, th: number, scale: number): PathPoint {
-  const p = PLANETS[index];
-  const rx = orbitRx(p) * scale;
-  const ry = orbitRy(p) * scale;
   const cos = Math.cos(toRad(ORBIT_TILT));
   const sin = Math.sin(toRad(ORBIT_TILT));
-  const lx = rx * Math.cos(th);
-  const ly = ry * Math.sin(th);
+  return Math.atan2((-dx * sin + dy * cos) * (orbitRx(p) / orbitRy(p)), dx * cos + dy * sin);
+}
+
+// A point on a hyperbola whose periapsis sits on the orbit at angle `periapsis`. phi < 0 is the
+// incoming branch, phi > 0 the outgoing one; both travel the same way round as the orbit.
+function conicPoint(index: number, periapsis: number, phi: number): PathPoint {
+  const p = PLANETS[index];
+  const rx = orbitRx(p);
+  const r = (rx * (1 + ECCENTRICITY)) / (1 + ECCENTRICITY * Math.cos(phi));
+  const th = periapsis + phi;
+  const lx = r * Math.cos(th);
+  const ly = r * Math.sin(th) * (orbitRy(p) / rx);
+  const cos = Math.cos(toRad(ORBIT_TILT));
+  const sin = Math.sin(toRad(ORBIT_TILT));
+  const near = rx / r;
   return {
     x: p.x + lx * cos - ly * sin,
     y: p.y + lx * sin + ly * cos,
-    z: Math.sin(th),
-    f: orbitPoint(index, th).f ?? 1,
+    z: Math.sin(th) * near,
+    f: lerp(1, orbitPoint(index, th).f, near),
   };
 }
 
-function buildTransfer(to: number, from: number | { x: number; y: number; dx: number; dy: number }): Transfer {
-  const target = PLANETS[to];
-  const source = typeof from === "number" ? PLANETS[from] : from;
-  const dx = target.x - source.x;
-  const dy = target.y - source.y;
+function conicLeg(index: number, periapsis: number, from: number, to: number) {
   const pts: PathPoint[] = [];
-  let thExit = 0;
+  for (let i = 0; i <= 64; i++) pts.push(conicPoint(index, periapsis, lerp(from, to, i / 64)));
+  return pts;
+}
 
-  if (typeof from === "number") {
-    thExit = orbitAngleToward(from, dx, dy) - EXIT_ARC;
-    for (let i = 0; i <= 48; i++) {
-      const t = i / 48;
-      pts.push(spiralPoint(from, thExit + t * EXIT_ARC, 1 + (SPIRAL_SCALE - 1) * t * t));
-    }
-  } else {
-    pts.push({ x: from.x, y: from.y, z: 1, f: 1 });
-  }
+function measurePath(pts: PathPoint[], coastStart: number, coastEnd: number, thExit: number, thEnter: number): Transfer {
+  const measured: Transfer["pts"] = [];
+  let total = 0;
+  pts.forEach((pt, i) => {
+    if (i) total += Math.hypot(pt.x - pts[i - 1].x, pt.y - pts[i - 1].y);
+    measured.push({ ...pt, s: total });
+  });
+  const len = total || 1;
+  return {
+    pts: measured,
+    len,
+    coastFrom: measured[coastStart].s / len,
+    coastTo: measured[coastEnd].s / len,
+    thExit,
+    thEnter,
+  };
+}
 
-  const thArrive = orbitAngleToward(to, dx, dy);
-  const arrival: PathPoint[] = [];
-  for (let i = 0; i <= 48; i++) {
-    const t = i / 48;
-    arrival.push(spiralPoint(to, thArrive + t * ENTRY_ARC, 1 + (SPIRAL_SCALE - 1) * (1 - t) * (1 - t)));
-  }
+// Coast in from off-screen and fire the insertion burn over the last stretch before periapsis.
+function buildApproach(to: number): Transfer {
+  const dir = toRad(APPROACH_FROM);
+  const periapsis = circleAngle(to, Math.cos(dir), Math.sin(dir)) + ASYMPTOTE;
+  const pts = conicLeg(to, periapsis, -APPROACH_SWEEP, 0);
+  return measurePath(pts, 0, Math.round(pts.length * 0.8), 0, periapsis);
+}
 
-  // Hermite curve joining the departure spiral to the arrival spiral.
-  const end = pts[pts.length - 1];
-  const beforeEnd = pts.length > 1 ? pts[pts.length - 2] : { x: end.x - (from as { dx: number }).dx, y: end.y - (from as { dy: number }).dy };
+// Burn out of one orbit on an escape leg, coast across, and get captured by the next planet.
+function buildTransfer(to: number, from: number): Transfer {
+  const dx = PLANETS[to].x - PLANETS[from].x;
+  const dy = PLANETS[to].y - PLANETS[from].y;
+  // Periapses chosen so the outgoing leg heads for the target and the incoming one arrives from the source.
+  const exitAt = circleAngle(from, dx, dy) - ASYMPTOTE;
+  const enterAt = circleAngle(to, -dx, -dy) + ASYMPTOTE;
+  const departure = conicLeg(from, exitAt, 0, LEG_SWEEP);
+  const arrival = conicLeg(to, enterAt, -LEG_SWEEP, 0);
+
+  // Hermite coast joining the two legs, matching their directions at both ends.
+  const end = departure[departure.length - 1];
+  const beforeEnd = departure[departure.length - 2];
   const start = arrival[0];
   const afterStart = arrival[1];
   const gap = Math.hypot(start.x - end.x, start.y - end.y);
-  const out = { x: end.x - beforeEnd.x, y: end.y - beforeEnd.y };
-  const into = { x: afterStart.x - start.x, y: afterStart.y - start.y };
-  const outLen = Math.hypot(out.x, out.y) || 1;
-  const intoLen = Math.hypot(into.x, into.y) || 1;
-  const reach = gap * 0.45;
-  const m0 = { x: (out.x / outLen) * reach, y: (out.y / outLen) * reach };
-  const m1 = { x: (into.x / intoLen) * reach, y: (into.y / intoLen) * reach };
-  const coastStart = pts.length - 1;
+  const outLen = Math.hypot(end.x - beforeEnd.x, end.y - beforeEnd.y) || 1;
+  const intoLen = Math.hypot(afterStart.x - start.x, afterStart.y - start.y) || 1;
+  const reach = gap * 0.55;
+  const m0 = { x: ((end.x - beforeEnd.x) / outLen) * reach, y: ((end.y - beforeEnd.y) / outLen) * reach };
+  const m1 = { x: ((afterStart.x - start.x) / intoLen) * reach, y: ((afterStart.y - start.y) / intoLen) * reach };
+  const pts = [...departure];
   for (let i = 1; i < 64; i++) {
     const t = i / 64;
     const h00 = 2 * t ** 3 - 3 * t ** 2 + 1;
@@ -145,30 +170,13 @@ function buildTransfer(to: number, from: number | { x: number; y: number; dx: nu
     pts.push({
       x: h00 * end.x + h10 * m0.x + h01 * start.x + h11 * m1.x,
       y: h00 * end.y + h10 * m0.y + h01 * start.y + h11 * m1.y,
-      z: 1,
+      z: 0,
       f: 1,
     });
   }
   const coastEnd = pts.length;
   pts.push(...arrival);
-
-  const measured: Transfer["pts"] = [];
-  let total = 0;
-  pts.forEach((pt, i) => {
-    if (i) total += Math.hypot(pt.x - pts[i - 1].x, pt.y - pts[i - 1].y);
-    measured.push({ ...pt, s: total });
-  });
-  const len = total || 1;
-
-  return {
-    pts: measured,
-    len,
-    coastFrom: measured[coastStart].s / len,
-    coastTo: measured[coastEnd].s / len,
-    d: "M" + measured.map((pt) => `${round(pt.x)} ${round(pt.y)}`).join(" L"),
-    thExit,
-    thEnter: thArrive + ENTRY_ARC,
-  };
+  return measurePath(pts, departure.length - 1, coastEnd, exitAt, enterAt);
 }
 
 function sampleTransfer(transfer: Transfer, t: number) {
@@ -190,20 +198,19 @@ function sampleTransfer(transfer: Transfer, t: number) {
   return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u), f: lerp(a.f, b.f, u), tx: dx / dist, ty: dy / dist };
 }
 
-function buildPlanet(planet: Planet, layers: Layers, loops: JSAnimation[], label?: { name: string }, satelliteIcons: string[] = []) {
+function buildPlanet(
+  planet: Planet,
+  layers: Layers,
+  loops: JSAnimation[],
+  label?: { name: string },
+  dithered = false,
+) {
   const r = planet.r;
   const placement = `translate(${planet.x} ${planet.y}) rotate(${planet.tilt})`;
   const back = el("g", { transform: placement }, layers.back);
   const body = el("g", { transform: placement }, layers.body);
   const front = el("g", { transform: placement }, layers.front);
   const pitchCos = Math.cos(toRad(PLANET_PITCH));
-  const pitchSin = Math.sin(toRad(PLANET_PITCH));
-  const rx = orbitRx(planet);
-  const ry = orbitRy(planet);
-  const orbitPlacement = `translate(${planet.x} ${planet.y}) rotate(${ORBIT_TILT})`;
-
-  el("path", { class: "sp-orbit", d: `M${-rx} 0 A${rx} ${ry} 0 0 1 ${rx} 0`, transform: orbitPlacement }, layers.back);
-  el("path", { class: "sp-orbit", d: `M${-rx} 0 A${rx} ${ry} 0 0 0 ${rx} 0`, transform: orbitPlacement }, layers.front);
 
   if (planet.kind === "ringed") {
     for (const [scale, className] of [
@@ -219,25 +226,8 @@ function buildPlanet(planet: Planet, layers: Layers, loops: JSAnimation[], label
     }
   }
 
-  el("circle", { class: "sp-s sp-fill", r }, body);
-  const latitudes = planet.kind === "banded" ? [-70, -55, -42, -30, -18, -8, 4, 16, 28, 41, 56, 70] : [-60, -32, 0, 32, 60];
-  for (const lat of latitudes) {
-    const half = r * Math.cos(toRad(lat));
-    const y = -r * Math.sin(toRad(lat)) * pitchCos;
-    const bulge = half * pitchSin;
-    el(
-      "path",
-      {
-        class: lat === 0 || (planet.kind === "banded" && lat === 4) ? "sp-s" : "sp-d",
-        d: `M${round(-half)} ${round(y)} A${round(half)} ${round(bulge)} 0 0 0 ${round(half)} ${round(y)}`,
-      },
-      body,
-    );
-  }
-
-  const meridians: SVGPathElement[] = [];
-  const meridianCount = planet.kind === "banded" ? 8 : 12;
-  for (let i = 0; i < meridianCount; i++) meridians.push(el("path", { class: "sp-d" }, body));
+  // The dither canvas paints the body; this plain disc is only the no-WebGL fallback.
+  if (!dithered) el("circle", { class: "sp-s sp-fill", r }, body);
 
   if (label) {
     const group = el("g", { class: "sp-label", transform: `translate(${planet.x} ${planet.y})` }, layers.labels);
@@ -245,27 +235,6 @@ function buildPlanet(planet: Planet, layers: Layers, loops: JSAnimation[], label
     el("rect", { class: "sp-label-bg", x: round(-width / 2), y: -24, width: round(width), height: 46, rx: 10 }, group);
     el("text", { class: "sp-label sp-label-name", "text-anchor": "middle", y: 8 }, group).textContent = label.name;
   }
-
-  const features: { lat: number; lon: number; size: number; e: SVGEllipseElement; e2?: SVGEllipseElement }[] = [];
-  const addFeature = (lat: number, lon: number, size: number, rim = false) => {
-    const e = el("ellipse", { class: "sp-s sp-fill" }, body);
-    const e2 = rim ? el("ellipse", { class: "sp-d" }, body) : undefined;
-    features.push({ lat, lon, size, e, e2 });
-  };
-  if (planet.kind === "cratered") {
-    for (const [lat, lon, size] of [
-      [22, 10, 16],
-      [-18, 70, 11],
-      [40, 140, 13],
-      [-38, 200, 18],
-      [8, 260, 9],
-      [-4, 320, 14],
-      [52, 290, 8],
-    ]) {
-      addFeature(lat, lon, size, true);
-    }
-  }
-  if (planet.kind === "banded") addFeature(-20, 40, 26, true);
 
   let moon: { g: SVGGElement; a: number; b: number; th: number } | null = null;
   if (planet.kind === "cratered") {
@@ -296,81 +265,13 @@ function buildPlanet(planet: Planet, layers: Layers, loops: JSAnimation[], label
     loops.push(animate(waves, { opacity: [0, 0.9, 0], duration: 2200, delay: stagger(380), loop: true, ease: "inOut(2)" }));
   }
 
-  // Logos ride a ring in the orbit plane: the far half sits behind the planet, the near half in front.
-  const satelliteRx = r * SATELLITE_RING;
-  const satelliteRy = satelliteRx * 0.5;
-  const satelliteBack = el("g", { transform: orbitPlacement }, layers.back);
-  const satelliteFront = el("g", { transform: orbitPlacement }, layers.front);
-  const satellites = satelliteIcons.map((icon) => {
-    const g = el("g", {}, satelliteFront);
-    el("circle", { class: "sp-s sp-fill", r: SATELLITE_SIZE }, g);
-    const size = SATELLITE_SIZE * 1.1;
-    el("image", { href: icon, x: -size / 2, y: -size / 2, width: size, height: size, filter: "url(#sp-logo-white)" }, g);
-    return g;
-  });
-  if (satellites.length) {
-    el("path", { class: "sp-orbit", d: `M${-satelliteRx} 0 A${satelliteRx} ${satelliteRy} 0 0 1 ${satelliteRx} 0` }, satelliteBack);
-    el("path", { class: "sp-orbit", d: `M${-satelliteRx} 0 A${satelliteRx} ${satelliteRy} 0 0 0 ${satelliteRx} 0` }, satelliteFront);
-  }
-  let satelliteAngle = 0;
-  const placeSatellites = () => {
-    satellites.forEach((g, i) => {
-      const th = satelliteAngle + (i * Math.PI * 2) / satellites.length;
-      const depth = Math.sin(th);
-      const scale = 0.78 + 0.22 * ((depth + 1) / 2);
-      g.setAttribute(
-        "transform",
-        `translate(${round(satelliteRx * Math.cos(th))} ${round(satelliteRy * depth)}) rotate(${-ORBIT_TILT}) scale(${round(scale)})`,
-      );
-      g.setAttribute("opacity", String(round(0.55 + 0.45 * ((depth + 1) / 2))));
-      const layer = depth > 0 ? satelliteFront : satelliteBack;
-      if (g.parentNode !== layer) layer.appendChild(g);
-    });
-  };
-
   let rotation = Math.random() * 360;
   return {
+    get rotation() {
+      return rotation;
+    },
     update: (dt: number) => {
       rotation = (rotation + dt * planet.spin) % 360;
-      if (satellites.length) {
-        satelliteAngle = (satelliteAngle + dt * SATELLITE_SPEED) % (Math.PI * 2);
-        placeSatellites();
-      }
-      meridians.forEach((path, i) => {
-        const lon = toRad(rotation + (i * 360) / meridianCount);
-        if (Math.cos(lon) <= 0.02) {
-          path.setAttribute("visibility", "hidden");
-          return;
-        }
-        path.removeAttribute("visibility");
-        const s = Math.sin(lon);
-        const arcRx = Math.max(0.01, Math.abs(r * s));
-        path.setAttribute("d", `M0 ${round(-r * pitchCos)} A${round(arcRx)} ${round(r * pitchCos)} 0 0 ${s > 0 ? 1 : 0} 0 ${round(r * pitchCos)}`);
-      });
-
-      for (const feature of features) {
-        const lon = toRad(feature.lon + rotation);
-        const facing = Math.cos(lon);
-        if (facing <= 0.12) {
-          feature.e.setAttribute("visibility", "hidden");
-          feature.e2?.setAttribute("visibility", "hidden");
-          continue;
-        }
-        const cx = round(r * Math.cos(toRad(feature.lat)) * Math.sin(lon));
-        const cy = round(-r * Math.sin(toRad(feature.lat)) * pitchCos);
-        for (const [node, scale] of [
-          [feature.e, 1],
-          [feature.e2, 0.55],
-        ] as const) {
-          if (!node) continue;
-          node.removeAttribute("visibility");
-          node.setAttribute("cx", String(cx));
-          node.setAttribute("cy", String(cy));
-          node.setAttribute("rx", String(round(feature.size * scale * facing)));
-          node.setAttribute("ry", String(round(feature.size * scale * 0.8)));
-        }
-      }
-
       if (moon) {
         moon.th += dt * 0.5;
         moon.g.setAttribute("transform", `translate(${round(moon.a * Math.cos(moon.th))} ${round(moon.b * Math.sin(moon.th))})`);
@@ -427,15 +328,19 @@ export function mountPlanetJourney(
   transfers: HTMLElement[],
   onActive?: (index: number) => void,
   labels?: string[],
-  satellites: Record<number, string[]> = {},
 ) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const planetCount = Math.min(sections.length, PLANETS.length);
   const loops: JSAnimation[] = [];
+  // Back SVG, dithered planet bodies, front SVG: anything that can pass behind a planet lives in the back one.
   const root = el("svg", { class: "sp-svg", "aria-hidden": "true" });
-  container.appendChild(root);
-  const logoFilter = el("filter", { id: "sp-logo-white" }, el("defs", {}, root));
-  el("feColorMatrix", { type: "matrix", values: "0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" }, logoFilter);
+  const ditherCanvas = document.createElement("canvas");
+  ditherCanvas.className = "sp-svg";
+  ditherCanvas.setAttribute("aria-hidden", "true");
+  const rootFront = el("svg", { class: "sp-svg", "aria-hidden": "true" });
+  container.append(root, ditherCanvas, rootFront);
+  const dither = createPlanetDither(ditherCanvas);
+  if (!dither) ditherCanvas.remove();
 
   let segments: { top: number; h: number; j0: number }[] = [];
   let width = 0;
@@ -445,6 +350,7 @@ export function mountPlanetJourney(
   const measure = () => {
     width = container.clientWidth;
     height = container.clientHeight;
+    dither?.resize(width, height);
     viewportHeight = window.innerHeight;
     mobile = width < 768;
     const box = (node: HTMLElement) => {
@@ -492,18 +398,18 @@ export function mountPlanetJourney(
   const world = el("g", {}, root);
   const backLayer = el("g", {}, world);
   const rocketBehind = el("g", {}, world);
-  const bodyLayer = el("g", {}, world);
-  const frontLayer = el("g", {}, world);
-  const trail = el("path", { class: "sp-trail", pathLength: 1, "stroke-dasharray": "0 1" }, world);
-  const rocketAhead = el("g", {}, world);
-  const labelLayer = el("g", {}, world);
+  const worldFront = el("g", {}, rootFront);
+  const bodyLayer = el("g", {}, worldFront);
+  const frontLayer = el("g", {}, worldFront);
+  const rocketAhead = el("g", {}, worldFront);
+  const labelLayer = el("g", {}, worldFront);
   const planets = PLANETS.slice(0, planetCount).map((planet, i) =>
     buildPlanet(
       planet,
       { back: backLayer, body: bodyLayer, labels: labelLayer, front: frontLayer },
       loops,
       labels?.[i] ? { name: labels[i] } : undefined,
-      satellites[i],
+      !!dither,
     ),
   );
   const rocket = buildRocket(rocketAhead);
@@ -523,9 +429,8 @@ export function mountPlanetJourney(
     return 2 * (planetCount - 1) + 0.999;
   };
 
-  const launchPoint = { x: PLANETS[0].x - 520, y: PLANETS[0].y + 1150 };
   const TAU = Math.PI * 2;
-  const approach = buildTransfer(0, { ...launchPoint, dx: 0.25, dy: -0.97 });
+  const approach = buildApproach(0);
   const burns: Transfer[] = [];
   for (let i = 0; i < planetCount - 1; i++) burns.push(buildTransfer(i + 1, i));
 
@@ -561,7 +466,9 @@ export function mountPlanetJourney(
   let frameCount = 0;
 
   const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    // Frame timestamps can land behind the last one under heavy load; a negative step makes every
+    // easing below diverge (the plume stretched to thousands of times its length), so floor it at zero.
+    const dt = clamp((now - lastTime) / 1000, 0, 0.05);
     lastTime = now;
     journey += (journeyAt() - journey) * (1 - Math.exp(-dt * (reducedMotion ? 30 : 3.6)));
 
@@ -574,16 +481,12 @@ export function mountPlanetJourney(
     let behind = false;
     let burning = false;
     let coasting = false;
-    let trailPath = "";
-    let trailProgress = 0;
     let nowActive: number;
 
     if (journey < 0) {
       const t = easeInOutCubic(clamp(journey + 1));
       pos = sampleTransfer(approach, t);
       behind = pos.z < -0.04;
-      trailPath = approach.d;
-      trailProgress = t;
       burning = t > approach.coastTo;
       focus = { x: PLANETS[0].x, y: PLANETS[0].y };
       focusZoom = zoomFor(0);
@@ -605,8 +508,6 @@ export function mountPlanetJourney(
         const eased = (1 - Math.cos(Math.PI * t)) / 2;
         pos = sampleTransfer(burn, eased);
         behind = pos.z < -0.04;
-        trailPath = burn.d;
-        trailProgress = eased;
         burning = eased < burn.coastFrom || eased > burn.coastTo;
         coasting = !burning;
         const between = {
@@ -629,9 +530,18 @@ export function mountPlanetJourney(
     camera = { x: camera.x + (focus.x - camera.x) * follow, y: camera.y + (focus.y - camera.y) * follow };
     zoom += (focusZoom - zoom) * follow;
     const worldScale = scale * zoom;
-    world.setAttribute(
-      "transform",
-      `translate(${round(anchorX - camera.x * worldScale)} ${round(anchorY - camera.y * worldScale)}) scale(${round(worldScale)})`,
+    const worldTransform = `translate(${round(anchorX - camera.x * worldScale)} ${round(anchorY - camera.y * worldScale)}) scale(${round(worldScale)})`;
+    world.setAttribute("transform", worldTransform);
+    worldFront.setAttribute("transform", worldTransform);
+    dither?.draw(
+      planets.map((planet, i) => ({
+        x: anchorX + (PLANETS[i].x - camera.x) * worldScale,
+        y: anchorY + (PLANETS[i].y - camera.y) * worldScale,
+        r: PLANETS[i].r * worldScale,
+        kind: KIND_INDEX[PLANETS[i].kind],
+        tilt: toRad(PLANETS[i].tilt),
+        rotation: toRad(planet.rotation),
+      })),
     );
     if (!mobile || (frameCount = (frameCount + 1) % 2) === 0) {
       starLayers.forEach((layer) =>
@@ -664,14 +574,6 @@ export function mountPlanetJourney(
     if (rocket.g.parentNode !== rocketLayer) rocketLayer.appendChild(rocket.g);
     rocket.g.style.opacity = journey < -0.97 ? "0" : "1";
 
-    if (trailPath) {
-      trail.setAttribute("d", trailPath);
-      trail.setAttribute("stroke-dasharray", `${round(trailProgress)} 1`);
-      trail.style.opacity = String(round(Math.sin(Math.PI * clamp(trailProgress)) * 0.9 + 0.1));
-    } else if (trail.style.opacity !== "0") {
-      trail.style.opacity = "0";
-    }
-
     const nearPlanet = journey / 2;
     planets.forEach((planet, i) => {
       if (Math.abs(i - nearPlanet) < 1.2) planet.update(reducedMotion ? 0 : dt);
@@ -687,6 +589,9 @@ export function mountPlanetJourney(
     cancelAnimationFrame(frame);
     resizeObserver.disconnect();
     loops.forEach((loop) => loop.revert());
+    dither?.destroy();
     root.remove();
+    ditherCanvas.remove();
+    rootFront.remove();
   };
 }

@@ -84,6 +84,24 @@ function frustum(x0: number, r0: number, x1: number, r1: number, className = "re
   return `<path class="${className} re-fill" d="${d}"/>`;
 }
 
+// Convex hull (monotone chain) as a closed path; used for smooth solids of revolution.
+function hullPath(points: [number, number][]) {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (pts: [number, number][]) => {
+    const out: [number, number][] = [];
+    for (const p of pts) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  const hull = [...half(sorted), ...half([...sorted].reverse())];
+  return "M" + hull.map(([x, y]) => `${x} ${y}`).join(" L") + " Z";
+}
+
 function bolts(x: number, r: number, count: number, size = 3) {
   let out = "";
   for (let i = 0; i < count; i++) {
@@ -251,29 +269,43 @@ function fairing(x0: number, x1: number, r: number, deg: number, spread: number)
 function drawVehicle() {
   const r = VEHICLE_RADIUS;
   const sections: string[] = [];
-  const noseBase = -1270;
-  const noseSteps = 14;
-  const noseRadius = (t: number) => Math.max(2, r * (1 - Math.pow(1 - t, 1.9)));
+  const noseBase = -1110;
+  const noseLength = noseBase - VEHICLE_TOP_X;
+  // Starship-style bullet nose: a power-series profile that rounds smoothly into its tip.
+  const noseRadius = (t: number) => Math.max(1, r * Math.pow(t, 0.55));
+  const noseX = (t: number) => VEHICLE_TOP_X + noseLength * t;
 
-  let nose = "";
-  let noseSeam = "";
-  for (let i = 0; i < noseSteps; i++) {
-    const a = i / noseSteps;
-    const b = (i + 1) / noseSteps;
-    nose += frustum(
-      VEHICLE_TOP_X + (noseBase - VEHICLE_TOP_X) * a,
-      noseRadius(a),
-      VEHICLE_TOP_X + (noseBase - VEHICLE_TOP_X) * b,
-      noseRadius(b),
-    );
+  // The silhouette is the convex hull of the nose's rings, so it reads as one smooth shell
+  // instead of a stack of ring outlines.
+  const shell: [number, number][] = [];
+  // Sampled more densely toward the tip, where the profile curves fastest.
+  for (let i = 0; i <= 40; i++) {
+    const t = Math.pow(i / 40, 2);
+    for (let deg = 0; deg < 360; deg += 10) shell.push(ringPoint(noseX(t), noseRadius(t), deg));
   }
-  for (let i = 0; i <= noseSteps; i++) {
-    const t = i / noseSteps;
-    const [x, y] = ringPoint(VEHICLE_TOP_X + (noseBase - VEHICLE_TOP_X) * t, noseRadius(t), 8);
+  let nose = `<path class="re-s re-fill" d="${hullPath(shell)}"/>`;
+  let noseSeam = "";
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    const [x, y] = ringPoint(noseX(t), noseRadius(t), 8);
     noseSeam += `${i ? "L" : "M"}${x} ${y}`;
   }
   nose += `<path class="re-d" d="${noseSeam}"/>`;
-  nose += cylinder(noseBase, -1110, r) + seam(noseBase, -1110, r, 8) + band(-1126, r) + band(-1250, r) + bolts(-1110, r - 6, 24, 2.2);
+  for (const t of [0.5, 0.78]) nose += band(noseX(t), noseRadius(t));
+  nose += frontArc(noseBase, r) + bolts(noseBase, r - 6, 24, 2.2);
+
+  // Forward flaps: swept panels hugging both flanks, their outer edge following the nose's slope.
+  const reach = r * 0.17;
+  for (const side of [-1, 1]) {
+    const pts = [
+      [noseX(0.36), noseRadius(0.36)],
+      [noseX(0.74), noseRadius(0.74)],
+      [noseX(0.72), noseRadius(0.72) + reach],
+      [noseX(0.52), noseRadius(0.52) + reach],
+    ];
+    nose += `<path class="re-s re-fill" d="M${pts.map(([x, y]) => `${round(x)} ${round(side * y)}`).join(" L")} Z"/>`;
+    nose += `<path class="re-d" d="M${round(noseX(0.5))} ${round(side * (noseRadius(0.5) + reach * 0.45))} L${round(noseX(0.71))} ${round(side * (noseRadius(0.71) + reach * 0.45))}"/>`;
+  }
   sections.push(nose);
 
   let upper = cylinder(-1110, -840, r);

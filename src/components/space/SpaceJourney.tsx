@@ -25,7 +25,7 @@ function PlanetHeader({ id, no, name, note }: { id: string; no: string; name: st
       <p className={cn(mono, "text-[10px] uppercase tracking-[0.22em] text-white/45")}>
         Planet {no} · {note}
       </p>
-      <h2 id={id} className="mt-2 text-[1.9rem] font-medium leading-[0.95] tracking-[-0.04em] md:mt-3 md:text-[clamp(2rem,4vw,3.2rem)]">
+      <h2 id={id} className="mt-2 text-[1.9rem] font-normal leading-[0.95] tracking-[-0.03em] md:mt-3 md:text-[clamp(2rem,4vw,3.2rem)]">
         {name}
       </h2>
     </header>
@@ -41,9 +41,7 @@ export default function SpaceJourney() {
 
   useEffect(() => {
     if (!sceneRef.current || !introRef.current) return;
-    return mountPlanetJourney(sceneRef.current, introRef.current, sectionRefs.current, transferRefs.current, setActive, planetLabels, {
-      2: skills.map((skill) => `/${skill.icon}`),
-    });
+    return mountPlanetJourney(sceneRef.current, introRef.current, sectionRefs.current, transferRefs.current, setActive, planetLabels);
   }, []);
 
   const sectionRef = (i: number) => (node: HTMLElement | null) => {
@@ -56,10 +54,8 @@ export default function SpaceJourney() {
         if (node) transferRefs.current[i] = node;
       }}
       aria-hidden="true"
-      className="flex h-[70svh] items-center justify-center md:h-[85vh]"
-    >
-      <p className={cn(mono, "text-[10px] uppercase tracking-[0.22em] text-white/30")}>Transfer burn → {stops[i + 1]}</p>
-    </div>
+      className="h-[70svh] md:h-[85vh]"
+    />
   );
 
   const stop = (i: number, id: string, header: ReactNode, children: ReactNode, className?: string) => (
@@ -119,7 +115,7 @@ export default function SpaceJourney() {
         <ol className="divide-y divide-white/10">
           {workExperiences.map((work) => (
             <li key={`${work.title}-${work.date}`} className="py-5 first:pt-0">
-              <p className="text-[15px] font-medium leading-snug tracking-[-0.01em]">{work.title}</p>
+              <p className="text-[15px] font-medium leading-snug">{work.title}</p>
               <p className={cn(mono, "mt-1.5 text-[11px] text-white/45")}>
                 {work.date}
                 {work.company && <span className="text-white/35"> · {work.company}</span>}
@@ -165,7 +161,7 @@ export default function SpaceJourney() {
                 />
                 <div className="min-w-0">
                   <div className="flex items-baseline justify-between gap-4">
-                    <p className="text-[16px] font-medium tracking-[-0.01em]">{project.title}</p>
+                    <p className="text-[16px] font-medium">{project.title}</p>
                     {!project.live && (
                       <span className={cn(mono, "shrink-0 text-[10px] uppercase tracking-[0.14em] text-white/35")}>In progress</span>
                     )}
@@ -204,10 +200,20 @@ export default function SpaceJourney() {
             The stack isn&apos;t a limitation anymore. I pick up whatever a product needs. These are the tools I&apos;ve matured
             with and work in every day.
           </p>
-          {/* The orbiting logos are decorative SVG, so screen readers get the list here. */}
-          <ul className="sr-only">
+          <ul className="mt-7 grid grid-cols-3 border-l border-t border-white/10 sm:grid-cols-4">
             {skills.map((skill) => (
-              <li key={skill.title}>{skill.title}</li>
+              <li key={skill.title} className="flex flex-col items-center gap-3 border-b border-r border-white/10 px-2 py-5">
+                <Image
+                  src={`/${skill.icon}`}
+                  alt=""
+                  width={22}
+                  height={22}
+                  className="h-[22px] w-[22px] object-contain opacity-80 brightness-0 invert"
+                />
+                <span className={cn(mono, "text-center text-[10px] uppercase leading-snug tracking-[0.12em] text-white/55")}>
+                  {skill.title}
+                </span>
+              </li>
             ))}
           </ul>
         </>,

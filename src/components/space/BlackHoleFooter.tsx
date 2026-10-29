@@ -43,24 +43,14 @@ export default function BlackHoleFooter() {
       <div
         ref={sceneRef}
         role="img"
-        aria-label="A black hole with a glowing accretion disk bent over and under its shadow, as in Interstellar"
+        aria-label="A black hole drawn in fine particles, its accretion disk bent over and under its shadow"
         className="relative h-[62svh] w-full md:h-[82vh]"
       />
-      <div className="mx-auto -mt-4 flex max-w-[1400px] flex-col items-center px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-center sm:px-10 md:-mt-8">
-        <p className={cn(mono, "text-[10px] uppercase tracking-[0.22em] text-white/40")}>Event horizon</p>
-        <h2 id="footer-title" className="mt-3 max-w-md text-[1.6rem] font-medium leading-tight tracking-[-0.03em] md:text-[2rem]">
+      <div className="flex flex-col items-center px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-center">
+        <h2 id="footer-title" className="text-[1.6rem] font-normal leading-tight tracking-[-0.03em] md:text-[2rem]">
           That&apos;s the edge of the map.
         </h2>
-        <a
-          href="#launch"
-          className={cn(
-            mono,
-            "mt-6 inline-flex min-h-[40px] items-center rounded-full border border-white/20 px-5 text-[11px] uppercase tracking-[0.16em] text-white/80 transition-colors hover:border-white/60 hover:text-white",
-          )}
-        >
-          Back to launch ↑
-        </a>
-        <p className={cn(mono, "mt-10 text-[10px] uppercase tracking-[0.18em] text-white/30")}>
+        <p className={cn(mono, "mt-4 text-[10px] uppercase tracking-[0.18em] text-white/30")}>
           © {new Date().getFullYear()} {profile.name}
         </p>
       </div>

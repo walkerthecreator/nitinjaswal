@@ -1,220 +1,209 @@
-// Interstellar-style black hole: a tilted accretion disk whose far side is lensed up over
-// the shadow and whose underside wraps beneath it. The static disk is painted once per
-// resize (with a cheap bloom); only the orbiting streaks redraw each frame.
+// The black hole as a point cloud: tens of thousands of fine dots, stippled rather than glowing,
+// so it sits with the dithered planets. The disk orbits at Keplerian speed; its far side is lensed
+// up over the shadow and an inner image wraps beneath it. The shadow itself is just an absence of dots.
 
-type Geometry = { cx: number; cy: number; R: number; rIn: number; rOut: number; tilt: number };
+const DISK = 0;
+const UNDER = 1;
+const RING = 2;
+const DUST = 3;
 
-const upperArcRy = (g: Geometry, r: number) => g.rIn * 1.02 + (r - g.rIn) * 0.3;
-const lowerArcRy = (g: Geometry, r: number) => g.rIn * 0.97 + (r - g.rIn) * 0.14;
+const VERTEX = `
+attribute vec4 aData;
+uniform vec2 uRes;
+uniform vec2 uCenter;
+uniform float uR;
+uniform float uTilt;
+uniform float uTime;
+uniform float uDpr;
+varying float vA;
 
-function diskColor(t: number, alpha: number) {
-  const green = Math.round(246 - t * 60);
-  const blue = Math.round(232 - t * 120);
-  return `rgba(255,${green},${blue},${alpha.toFixed(3)})`;
+float h1(float s) { return fract(sin(s * 91.7) * 43758.5453); }
+
+// Lensed image heights, in units of the shadow radius, for the disk's far side and underside.
+float upperRy(float r) { return 1.071 + (r - 1.05) * 0.16; }
+float lowerRy(float r) { return 1.0185 + (r - 1.05) * 0.14; }
+
+void main() {
+  float kind = aData.w;
+  float seed = aData.z;
+  float twinkle = 0.65 + 0.35 * sin(uTime * (0.5 + 1.4 * h1(seed + 3.0)) + seed * 50.0);
+  vec2 p;
+  float a;
+  float size;
+
+  if (kind > 2.5) {
+    p = aData.xy * uRes;
+    a = (0.06 + 0.22 * h1(seed + 1.0)) * twinkle;
+    if (length(p - uCenter) < uR * 1.03) a = 0.0;
+    size = 1.0 + h1(seed + 7.0);
+  } else if (kind > 1.5) {
+    float th = aData.y + uTime * 0.04;
+    p = uCenter + vec2(cos(th), sin(th)) * aData.x * uR;
+    a = 0.5 + 0.5 * twinkle;
+    size = 1.3;
+  } else {
+    float r = aData.x;
+    float th = aData.y - uTime * 0.35 * pow(1.05 / r, 1.5);
+    float s = sin(th);
+    float thickness = (h1(seed + 11.0) - 0.5) * 0.008 * r;
+    // Only the inner far side is bent into the crown over the shadow; farther out the lensing
+    // weakens and the far disk settles back into its flat plane.
+    float far = mix(upperRy(r), r * uTilt, smoothstep(1.3, 3.2, r));
+    float y = kind > 0.5 ? lowerRy(r) * s : (s >= 0.0 ? r * uTilt * s : far * s);
+    p = uCenter + vec2(r * cos(th), y + thickness) * uR;
+
+    float fall = 1.0 - clamp((r - 1.05) / 2.95, 0.0, 1.0);
+    // Doppler beaming: the side swinging toward us (left) is brighter.
+    a = (0.1 + 0.9 * fall * fall) * twinkle * (0.72 - 0.3 * cos(th));
+    if (kind > 0.5) a *= s > 0.0 ? 0.5 : 0.0;
+    else if (s < 0.0 && length(p - uCenter) < uR * 1.03) a = 0.0;
+    size = 1.1 + 0.9 * h1(seed + 5.0);
+  }
+
+  vA = a;
+  gl_PointSize = size * uDpr;
+  gl_Position = vec4((p / uRes * 2.0 - 1.0) * vec2(1.0, -1.0), 0.0, 1.0);
+}
+`;
+
+const FRAGMENT = `
+precision mediump float;
+varying float vA;
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float m = 1.0 - smoothstep(0.2, 0.5, length(c));
+  gl_FragColor = vec4(vec3(0.96, 0.95, 0.92), vA * m);
+}
+`;
+
+function compile(gl: WebGLRenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  console.warn(gl.getShaderInfoLog(shader));
+  gl.deleteShader(shader);
+  return null;
 }
 
-// Doppler beaming: the approaching (left) side of the disk is brighter.
-function diskGradient(ctx: CanvasRenderingContext2D, g: Geometry, r: number, t: number, alpha: number) {
-  const gradient = ctx.createLinearGradient(g.cx - r, 0, g.cx + r, 0);
-  gradient.addColorStop(0, diskColor(t, Math.min(1, alpha * 1.35)));
-  gradient.addColorStop(0.5, diskColor(t, alpha));
-  gradient.addColorStop(1, diskColor(t, alpha * 0.5));
-  return gradient;
-}
-
-function paintDisk(ctx: CanvasRenderingContext2D, width: number, height: number, g: Geometry) {
-  ctx.clearRect(0, 0, width, height);
-  ctx.globalCompositeOperation = "lighter";
-  const rings = 120;
-  const ringWidth = (g.rOut - g.rIn) / rings;
-
-  let seed = 11;
+function buildParticles(mobile: boolean) {
+  let seed = 5;
   const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  for (let i = 0; i < 160; i++) {
-    const x = random() * width;
-    const y = random() * height;
-    if (Math.hypot(x - g.cx, (y - g.cy) * 2.2) < g.rOut * 0.9) continue;
-    ctx.fillStyle = `rgba(255,255,255,${(0.12 + random() * 0.5).toFixed(2)})`;
-    ctx.beginPath();
-    ctx.arc(x, y, 0.5 + random() * 1.1, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  for (let i = 0; i < rings; i++) {
-    const t = i / (rings - 1);
-    const r = g.rIn + (g.rOut - g.rIn) * t;
-    ctx.strokeStyle = diskGradient(ctx, g, r, t, 0.005 + 0.34 * Math.pow(1 - t, 4.2));
-    ctx.lineWidth = ringWidth * 1.3;
-    ctx.beginPath();
-    ctx.ellipse(g.cx, g.cy, r, upperArcRy(g, r), 0, Math.PI, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  for (let i = 0; i < rings * 0.3; i++) {
-    const t = i / (rings - 1);
-    const r = g.rIn + (g.rOut - g.rIn) * t;
-    ctx.strokeStyle = diskGradient(ctx, g, r, t, 0.004 + 0.2 * Math.pow(1 - t / 0.3, 3));
-    ctx.lineWidth = ringWidth * 1.2;
-    ctx.beginPath();
-    ctx.ellipse(g.cx, g.cy, r, lowerArcRy(g, r), 0, 0, Math.PI);
-    ctx.stroke();
-  }
-
-  ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "#000";
-  ctx.beginPath();
-  ctx.arc(g.cx, g.cy, g.R, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.globalCompositeOperation = "lighter";
-  ctx.strokeStyle = "rgba(255,248,236,0.95)";
-  ctx.lineWidth = Math.max(1.2, g.R * 0.022);
-  ctx.beginPath();
-  ctx.arc(g.cx, g.cy, g.R * 1.02, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(255,226,180,0.25)";
-  ctx.lineWidth = g.R * 0.06;
-  ctx.beginPath();
-  ctx.arc(g.cx, g.cy, g.R * 1.06, 0, Math.PI * 2);
-  ctx.stroke();
-
-  for (let i = 0; i < rings; i++) {
-    const t = i / (rings - 1);
-    const r = g.rIn + (g.rOut - g.rIn) * t;
-    ctx.strokeStyle = diskGradient(ctx, g, r, t, 0.01 + 0.2 * Math.pow(1 - t, 1.7));
-    ctx.lineWidth = ringWidth * 1.3;
-    ctx.beginPath();
-    ctx.ellipse(g.cx, g.cy, r, r * g.tilt, 0, 0, Math.PI);
-    ctx.stroke();
-  }
-  ctx.globalCompositeOperation = "source-over";
-}
-
-function bloom(ctx: CanvasRenderingContext2D, source: HTMLCanvasElement, width: number, height: number) {
-  for (const [downscale, alpha] of [
-    [6, 0.55],
-    [20, 0.4],
-  ]) {
-    const small = document.createElement("canvas");
-    small.width = Math.max(1, Math.round(source.width / downscale));
-    small.height = Math.max(1, Math.round(source.height / downscale));
-    const smallCtx = small.getContext("2d")!;
-    smallCtx.imageSmoothingEnabled = true;
-    smallCtx.drawImage(source, 0, 0, small.width, small.height);
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(small, 0, 0, width, height);
-    ctx.restore();
-  }
+  const counts = { [DISK]: mobile ? 16000 : 34000, [UNDER]: mobile ? 2500 : 5000, [RING]: 1800, [DUST]: mobile ? 700 : 1400 };
+  const total = counts[DISK] + counts[UNDER] + counts[RING] + counts[DUST];
+  const data = new Float32Array(total * 4);
+  let i = 0;
+  const push = (a: number, b: number, kind: number) => {
+    data.set([a, b, random() * 1000, kind], i * 4);
+    i++;
+  };
+  // Radii are in units of the shadow radius; the disk thins out toward its outer edge and is
+  // combed into fine bands (rejection sampled), like the ringed texture of Gargantua's disk.
+  const banded = () => {
+    for (;;) {
+      const r = 1.05 + 2.95 * Math.pow(random(), 1.7);
+      const band = Math.pow(0.5 + 0.5 * Math.sin(r * 11 + Math.sin(r * 3.7) * 2), 1.6);
+      if (random() < 0.3 + 0.7 * band) return r;
+    }
+  };
+  for (let n = 0; n < counts[DISK]; n++) push(banded(), random() * Math.PI * 2, DISK);
+  for (let n = 0; n < counts[UNDER]; n++) push(1.05 + 0.85 * Math.pow(random(), 1.4), random() * Math.PI * 2, UNDER);
+  for (let n = 0; n < counts[RING]; n++) push(1.0 + random() * 0.025, random() * Math.PI * 2, RING);
+  for (let n = 0; n < counts[DUST]; n++) push(random(), random(), DUST);
+  return { data, total };
 }
 
 export function mountBlackHole(container: HTMLElement) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const disk = document.createElement("canvas");
-  const streaks = document.createElement("canvas");
-  for (const canvas of [disk, streaks]) {
-    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
-    canvas.setAttribute("aria-hidden", "true");
-    container.appendChild(canvas);
+  const canvas = document.createElement("canvas");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
+  canvas.setAttribute("aria-hidden", "true");
+  container.appendChild(canvas);
+
+  // Transparent, so the footer's own background (and the label tucked under its edge) shows through.
+  const gl = canvas.getContext("webgl", { antialias: false });
+  const vertex = gl && compile(gl, gl.VERTEX_SHADER, VERTEX);
+  const fragment = gl && compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+  const program = gl?.createProgram();
+  if (!gl || !vertex || !fragment || !program) {
+    canvas.remove();
+    return () => {};
   }
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  gl.enable(gl.BLEND);
+  // Additive dots, with alpha accumulating alongside so the premultiplied output stays valid.
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+  gl.clearColor(0, 0, 0, 0);
 
-  let geometry: Geometry = { cx: 0, cy: 0, R: 1, rIn: 1, rOut: 1, tilt: 0.1 };
-  let width = 0;
-  let height = 0;
-  let dpr = 1;
-  let particles: { r: number; th: number; len: number; a: number }[] = [];
+  const buffer = gl.createBuffer();
+  const aData = gl.getAttribLocation(program, "aData");
+  const uniform = (name: string) => gl.getUniformLocation(program, name);
+  const uRes = uniform("uRes");
+  const uCenter = uniform("uCenter");
+  const uR = uniform("uR");
+  const uTilt = uniform("uTilt");
+  const uTime = uniform("uTime");
+  const uDpr = uniform("uDpr");
 
+  let count = 0;
+  let builtFor: boolean | null = null;
   const layout = () => {
-    width = container.clientWidth;
-    height = container.clientHeight;
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const mobile = width < 768;
-    const R = mobile ? Math.min(width * 0.17, height * 0.16) : Math.min(width * 0.085, height * 0.17);
-    geometry = { cx: width / 2, cy: height * 0.52, R, rIn: R * 1.05, rOut: R * (mobile ? 4.2 : 4), tilt: 0.06 };
-    for (const canvas of [disk, streaks]) {
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+    canvas.width = Math.max(1, Math.round(width * dpr));
+    canvas.height = Math.max(1, Math.round(height * dpr));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+
+    if (builtFor !== mobile) {
+      const particles = buildParticles(mobile);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, particles.data, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(aData);
+      gl.vertexAttribPointer(aData, 4, gl.FLOAT, false, 0, 0);
+      count = particles.total;
+      builtFor = mobile;
     }
 
-    const scratch = document.createElement("canvas");
-    scratch.width = disk.width;
-    scratch.height = disk.height;
-    const scratchCtx = scratch.getContext("2d")!;
-    scratchCtx.scale(dpr, dpr);
-    paintDisk(scratchCtx, width, height, geometry);
-
-    const diskCtx = disk.getContext("2d")!;
-    diskCtx.setTransform(1, 0, 0, 1, 0, 0);
-    diskCtx.clearRect(0, 0, disk.width, disk.height);
-    diskCtx.drawImage(scratch, 0, 0);
-    bloom(diskCtx, scratch, disk.width, disk.height);
-
-    let seed = 5;
-    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    particles = Array.from({ length: mobile ? 26 : 46 }, () => {
-      const depth = Math.pow(random(), 1.6);
-      return {
-        r: geometry.rIn + (geometry.rOut - geometry.rIn) * depth * 0.8,
-        th: random() * Math.PI * 2,
-        len: 0.08 + random() * 0.22,
-        a: 0.15 + random() * 0.35,
-      };
-    });
+    const R = mobile ? Math.min(width * 0.17, height * 0.16) : Math.min(width * 0.085, height * 0.17);
+    gl.uniform2f(uRes, width, height);
+    gl.uniform2f(uCenter, width / 2, height * 0.52);
+    gl.uniform1f(uR, R);
+    // A little above the disk plane, so the near side opens into a flat ellipse in front of the shadow.
+    gl.uniform1f(uTilt, 0.18);
+    gl.uniform1f(uDpr, dpr);
   };
 
-  const diskPoint = (r: number, th: number): [number, number] => {
-    const s = Math.sin(th);
-    const y = s >= 0 ? geometry.cy + r * geometry.tilt * s : geometry.cy + upperArcRy(geometry, r) * s;
-    return [geometry.cx + r * Math.cos(th), y];
+  const start = performance.now();
+  const draw = (now: number) => {
+    gl.uniform1f(uTime, reducedMotion ? 8 : (now - start) / 1000);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS, 0, count);
   };
 
   let frame = 0;
-  let lastTime = performance.now();
   let visible = true;
   const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-    const ctx = streaks.getContext("2d")!;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    ctx.globalCompositeOperation = "lighter";
-    ctx.lineCap = "round";
-
-    for (const p of particles) {
-      p.th -= dt * 0.9 * Math.pow(geometry.rIn / p.r, 1.5);
-      const steps = 8;
-      ctx.beginPath();
-      for (let i = 0; i <= steps; i++) {
-        const [x, y] = diskPoint(p.r, p.th + (p.len * i) / steps);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      const front = Math.sin(p.th) >= 0;
-      const [x, y] = diskPoint(p.r, p.th);
-      if (!front && Math.hypot(x - geometry.cx, y - geometry.cy) < geometry.R * 1.04) continue;
-      ctx.strokeStyle = `rgba(255,240,220,${(p.a * (x < geometry.cx ? 1 : 0.6)).toFixed(3)})`;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-
+    draw(now);
     if (visible && !reducedMotion) frame = requestAnimationFrame(tick);
   };
 
   layout();
+  draw(performance.now());
   const resizeObserver = new ResizeObserver(() => {
     layout();
-    if (reducedMotion) tick(performance.now());
+    draw(performance.now());
   });
   resizeObserver.observe(container);
   const intersectionObserver = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (visible && !reducedMotion) {
-      lastTime = performance.now();
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(tick);
-    }
+    cancelAnimationFrame(frame);
+    if (visible && !reducedMotion) frame = requestAnimationFrame(tick);
   });
   intersectionObserver.observe(container);
 
@@ -222,7 +211,10 @@ export function mountBlackHole(container: HTMLElement) {
     cancelAnimationFrame(frame);
     resizeObserver.disconnect();
     intersectionObserver.disconnect();
-    disk.remove();
-    streaks.remove();
+    gl.deleteBuffer(buffer);
+    gl.deleteProgram(program);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    canvas.remove();
   };
 }

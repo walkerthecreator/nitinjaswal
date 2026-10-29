@@ -41,9 +41,12 @@ export default function RocketHero() {
         <div className="mx-auto grid h-full max-w-[1400px] grid-rows-[auto_minmax(0,1fr)] px-5 sm:px-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:grid-rows-1 md:gap-x-10">
           <header ref={headerRef} className="pt-8 transition-opacity duration-300 sm:pt-10 md:self-center md:pt-0">
             <p className={cn(mono, "text-[10px] uppercase tracking-[0.22em] text-white/50")}>{profile.role}</p>
-            <h1 className="mt-3 text-[clamp(2.2rem,5vw,4.4rem)] font-medium leading-[0.92] tracking-[-0.045em]">{profile.name}</h1>
-            <p className="mt-4 max-w-[34rem] text-[13px] leading-relaxed text-white/60 md:mt-6 md:text-[15px]">{profile.summary}</p>
-            <p className={cn(mono, "mt-4 hidden max-w-[34rem] text-[11px] leading-relaxed text-white/40 md:block")}>
+            <p className="mt-4 max-w-[36rem] text-[15px] leading-[1.6] text-white/60 md:mt-6 md:text-[clamp(1.05rem,1.55vw,1.35rem)]">
+              {profile.summary}
+            </p>
+            {/* Signed like a note: the name closes the intro instead of headlining it. */}
+            <h1 className="mt-5 text-[14px] font-normal md:mt-7 md:text-[16px]">— {profile.name}</h1>
+            <p className={cn(mono, "mt-8 hidden max-w-[36rem] text-[11px] leading-relaxed text-white/40 md:block")}>
               {profile.availability}
             </p>
             <p

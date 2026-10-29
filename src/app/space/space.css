@@ -8,6 +8,7 @@ html:has(.space-root) body {
 
 .space-root {
   --re-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--re-mono);
 }
 
 /* Rocket engine hero */
@@ -29,12 +30,10 @@ html:has(.space-root) body {
 
 /* Planet journey */
 .sp-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
-.sp-s, .sp-d, .sp-x, .sp-xd, .sp-orbit, .sp-trail { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sp-s, .sp-d, .sp-x, .sp-xd { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sp-s { stroke-width: 1.1; }
 .sp-d { stroke-width: .65; stroke-opacity: .5; }
 .sp-fill { fill: #111111; }
-.sp-orbit { stroke-width: .7; stroke-opacity: .28; stroke-dasharray: 3 7; }
-.sp-trail { stroke: #b4c2ff; stroke-width: .9; stroke-opacity: .5; stroke-dasharray: 2 6; }
 .sp-x { stroke: #b4c2ff; stroke-width: .8; stroke-opacity: .6; }
 .sp-xd { stroke: #b4c2ff; stroke-width: 1.3; stroke-dasharray: 8 12; stroke-opacity: .9; }
 .sp-star { fill: #fff; }
