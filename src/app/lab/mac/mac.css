@@ -1,0 +1,961 @@
+/* Styles for /lab/mac. Scoped to .mac-root so they don't leak once loaded. */
+
+html:has(.mac-root),
+html:has(.mac-root) body {
+  background: #0e0d0c;
+  color-scheme: dark;
+  /* The page doesn't scroll: gestures drive the camera, and pull-to-refresh stays out of it. */
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.mac-root {
+  --ink: #141615;
+  --paper: #e9ece8;
+  --muted: #8d918c;
+  /* Lucida Grande ships with macOS; Lucida Sans Unicode is its twin on Windows. */
+  --mac-system: "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", Geneva, Verdana, sans-serif;
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[data-mac-live] nav[aria-label="Primary navigation"] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+/* The live desktop sitting on the screen: rounded tube corners, a soft fall-off to the
+   edges like the drawing on the 3D screen, and a faint sheen from the room. */
+.mac-glass {
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+
+.mac-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1200;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 90% at 30% 8%, rgba(255, 255, 255, 0.07), transparent 45%),
+    radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.22) 100%);
+  box-shadow: inset 0 0 calc(var(--glass-edge, 1.2vmin)) rgba(0, 0, 0, 0.45);
+}
+
+.mac-pixelated {
+  image-rendering: pixelated;
+}
+
+.mac-scroll-line {
+  display: block;
+  width: 1px;
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, currentColor 45%, transparent 90%);
+  background-size: 100% 200%;
+  animation: mac-scroll 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes mac-scroll {
+  from { background-position: 0 100%; }
+  to { background-position: 0 -100%; }
+}
+
+/* ------------------------------------------------------------------------------------------
+   The live desktop. Every length is a multiple of --px, one screen pixel, set inline.
+   ------------------------------------------------------------------------------------------ */
+
+.mac-os {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Crect width='4' height='4' fill='%23e9ece8'/%3E%3Crect width='1' height='1' fill='%23141615'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23141615'/%3E%3C/svg%3E");
+  background-size: calc(var(--px) * 4) calc(var(--px) * 4);
+  image-rendering: pixelated;
+  font-family: var(--mac-system);
+  font-size: calc(var(--px) * 11);
+  line-height: 1.25;
+  font-weight: 400;
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.mac-os button,
+.mac-os a {
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: inherit;
+}
+
+.mac-os :focus-visible {
+  outline: calc(var(--px) * 1) dotted var(--ink);
+  outline-offset: calc(var(--px) * 1);
+}
+
+.mac-os.has-cursor,
+.mac-os.has-cursor * {
+  cursor: none !important;
+}
+
+.mac-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1100;
+  width: calc(var(--px) * 16);
+  height: calc(var(--px) * 16);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+}
+
+.mac-cursor svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mac-os:not(.has-cursor) .mac-cursor {
+  display: none;
+}
+
+/* Menu bar and menus */
+
+.mac-menubar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1000;
+  height: calc(var(--px) * 20);
+  background: var(--paper);
+  border-bottom: calc(var(--px) * 1) solid var(--ink);
+}
+
+/* System text: menus, titles, buttons, dialogs. 13 pixels on a 16 pixel line, the same
+   boxes the drawing on the 3D screen uses, so the two line up. Regular weight only. */
+.mac-menubar,
+.mac-menu,
+.mac-win-title,
+.mac-btn,
+.mac-alert p,
+.mac-doc-title {
+  font-size: calc(var(--px) * 13) !important;
+  line-height: calc(var(--px) * 16) !important;
+  font-weight: 400 !important;
+}
+
+.mac-menubar-item {
+  position: absolute;
+  top: 0;
+  display: flex;
+  height: calc(var(--px) * 19);
+  align-items: flex-start;
+  padding: calc(var(--px) * 2) calc(var(--px) * 5) 0 !important;
+}
+
+.mac-menubar-item.is-open {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+
+.mac-menubar-clock {
+  position: absolute;
+  top: calc(var(--px) * 2);
+  right: calc(var(--px) * 12);
+}
+
+.mac-diamond {
+  display: block;
+  margin-top: calc(var(--px) * 4.5) !important;
+  width: calc(var(--px) * 7);
+  height: calc(var(--px) * 7);
+  margin: 0 calc(var(--px) * 1);
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.mac-menu {
+  position: absolute;
+  top: calc(var(--px) * 20);
+  z-index: 1001;
+  min-width: calc(var(--px) * 150);
+  padding: calc(var(--px) * 2) 0;
+  list-style: none;
+  background: var(--paper);
+  border: calc(var(--px) * 1) solid var(--ink);
+  box-shadow: calc(var(--px) * 1) calc(var(--px) * 1) 0 var(--ink);
+}
+
+.mac-menu-item {
+  display: flex !important;
+  width: 100%;
+  height: calc(var(--px) * 16);
+  align-items: center;
+  padding: 0 calc(var(--px) * 14) 0 calc(var(--px) * 2) !important;
+  white-space: nowrap;
+}
+
+.mac-menu-item:not(:disabled):hover,
+.mac-menu-item:not(:disabled):focus-visible {
+  background: var(--ink) !important;
+  color: var(--paper);
+  outline: none;
+}
+
+.mac-menu-item:disabled {
+  color: var(--muted);
+}
+
+.mac-menu-check {
+  display: inline-block;
+  flex: none;
+  width: calc(var(--px) * 16);
+  text-align: center;
+}
+
+.mac-menu-divider {
+  margin: calc(var(--px) * 3) 0;
+  border-top: calc(var(--px) * 1) dotted var(--ink);
+}
+
+/* Desktop icons */
+
+.mac-desk-icon {
+  position: absolute;
+  display: flex !important;
+  width: calc(var(--px) * 64);
+  flex-direction: column;
+  align-items: center;
+}
+
+.mac-icon-art {
+  display: block;
+  width: calc(var(--px) * 32);
+  height: calc(var(--px) * 32);
+}
+
+.mac-desk-icon.is-open .mac-icon-art {
+  opacity: 0.45;
+}
+
+.mac-icon-label {
+  padding: 0 calc(var(--px) * 2);
+  font-size: calc(var(--px) * 10);
+  line-height: calc(var(--px) * 11);
+  white-space: nowrap;
+  background: var(--paper);
+}
+
+.mac-desk-icon.is-selected .mac-icon-label,
+.mac-icon[aria-pressed="true"] .mac-icon-label {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Windows */
+
+.mac-win {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: calc(var(--px) * 1) solid var(--ink);
+  box-shadow: calc(var(--px) * 1) calc(var(--px) * 1) 0 var(--ink);
+}
+
+.mac-win-bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  height: calc(var(--px) * 19);
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: calc(var(--px) * 1);
+  border-bottom: calc(var(--px) * 1) solid var(--ink);
+  touch-action: none;
+}
+
+.mac-win.is-active .mac-win-bar::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--px) * 3) calc(var(--px) * 1) auto;
+  height: calc(var(--px) * 11);
+  background: repeating-linear-gradient(to bottom, var(--ink) 0 var(--px), transparent var(--px) calc(var(--px) * 2));
+}
+
+.mac-win-title {
+  position: relative;
+  max-width: 72%;
+  overflow: hidden;
+  padding: 0 calc(var(--px) * 7);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--paper);
+}
+
+.mac-win:not(.is-active) .mac-win-title {
+  color: var(--muted);
+}
+
+.mac-win-close {
+  position: absolute !important;
+  left: calc(var(--px) * 8);
+  top: calc(var(--px) * 3);
+  z-index: 1;
+  width: calc(var(--px) * 11);
+  height: calc(var(--px) * 11);
+  border: calc(var(--px) * 1) solid var(--ink) !important;
+  background: var(--paper) !important;
+  box-shadow: 0 0 0 calc(var(--px) * 2) var(--paper);
+}
+
+.mac-win-close:active {
+  background: var(--ink) !important;
+}
+
+/* Zoom box: a box with a smaller box in its corner, on the right of the title bar. */
+.mac-win-zoom {
+  position: absolute !important;
+  right: calc(var(--px) * 8);
+  top: calc(var(--px) * 3);
+  z-index: 1;
+  width: calc(var(--px) * 11);
+  height: calc(var(--px) * 11);
+  border: calc(var(--px) * 1) solid var(--ink) !important;
+  background: var(--paper) !important;
+  box-shadow: 0 0 0 calc(var(--px) * 2) var(--paper);
+}
+
+.mac-win-zoom::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--px) * 6);
+  height: calc(var(--px) * 6);
+  border-right: calc(var(--px) * 1) solid var(--ink);
+  border-bottom: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-win-zoom:active {
+  background: var(--ink) !important;
+}
+
+.mac-win-info {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  padding: calc(var(--px) * 2) calc(var(--px) * 8);
+  font-size: calc(var(--px) * 9);
+  border-bottom: calc(var(--px) * 3) double var(--ink);
+}
+
+.mac-win-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--ink) var(--paper);
+  user-select: text;
+}
+
+.mac-win-body::-webkit-scrollbar {
+  width: calc(var(--px) * 12);
+  height: calc(var(--px) * 12);
+}
+
+.mac-win-body::-webkit-scrollbar-track {
+  background-color: var(--paper);
+  background-image: radial-gradient(var(--ink) 30%, transparent 31%);
+  background-size: calc(var(--px) * 2) calc(var(--px) * 2);
+  border-left: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-win-body::-webkit-scrollbar-thumb {
+  background: var(--paper);
+  border: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-zoom {
+  position: absolute;
+  z-index: 999;
+  pointer-events: none;
+}
+
+.mac-zoom {
+  border: calc(var(--px) * 1) solid var(--ink);
+  opacity: 0;
+  animation: mac-zoom 170ms linear both;
+}
+
+@keyframes mac-zoom {
+  0% { opacity: 0; }
+  1% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Welcome window: laid out to match the drawing on the 3D screen. */
+
+.mac-welcome {
+  position: relative;
+  height: 100%;
+  padding: calc(var(--px) * 20) calc(var(--px) * 22) 0 calc(var(--px) * 21);
+  user-select: none;
+}
+
+.mac-welcome-name {
+  font-size: calc(var(--px) * 30);
+  line-height: calc(var(--px) * 32);
+  letter-spacing: -0.01em;
+}
+
+.mac-welcome-role {
+  margin-top: calc(var(--px) * 10);
+  margin-left: calc(var(--px) * 1);
+  font-size: calc(var(--px) * 14);
+  line-height: calc(var(--px) * 16);
+}
+
+.mac-welcome-rule {
+  margin-top: calc(var(--px) * 8);
+  border: 0;
+  border-top: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-welcome-copy {
+  margin-top: calc(var(--px) * 15);
+  margin-left: calc(var(--px) * 1);
+  font-size: calc(var(--px) * 12);
+  line-height: calc(var(--px) * 16);
+}
+
+.mac-os:not(.is-compact) .mac-welcome-copy span {
+  display: block;
+}
+
+.mac-welcome-hint {
+  position: absolute;
+  left: calc(var(--px) * 21);
+  bottom: calc(var(--px) * 16);
+  display: flex;
+  align-items: center;
+  margin-left: calc(var(--px) * 1);
+  font-size: calc(var(--px) * 11);
+  line-height: calc(var(--px) * 12);
+}
+
+.mac-os.is-compact .mac-welcome-hint {
+  position: static;
+  margin-top: calc(var(--px) * 14);
+}
+
+.mac-os.is-compact .mac-menubar-clock {
+  display: none;
+}
+
+.mac-caret {
+  display: inline-block;
+  width: calc(var(--px) * 6);
+  height: calc(var(--px) * 12);
+  margin-left: calc(var(--px) * 4);
+  background: var(--ink);
+  animation: mac-blink 1.06s steps(1) infinite;
+}
+
+@keyframes mac-blink {
+  50% { opacity: 0; }
+}
+
+/* Finder */
+
+.mac-grid,
+.mac-list {
+  user-select: none;
+}
+
+.mac-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--px) * 74), 1fr));
+  gap: calc(var(--px) * 10) 0;
+  padding: calc(var(--px) * 10) calc(var(--px) * 6);
+}
+
+.mac-icon {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mac-icon .mac-icon-label {
+  max-width: calc(var(--px) * 70);
+  margin-top: calc(var(--px) * 1);
+  white-space: normal;
+  text-align: center;
+}
+
+.mac-list {
+  font-size: calc(var(--px) * 10);
+}
+
+.mac-list-head,
+.mac-list-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.5fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(var(--px) * 8);
+  align-items: center;
+  padding: calc(var(--px) * 2) calc(var(--px) * 8) !important;
+}
+
+.mac-list-head {
+  font-weight: 500;
+  border-bottom: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-list-row {
+  width: 100%;
+}
+
+.mac-list-row > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mac-list-row[aria-pressed="true"] {
+  background: var(--ink) !important;
+  color: var(--paper);
+  --paper: #141615;
+  --ink: #e9ece8;
+}
+
+.mac-list-name {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+}
+
+.mac-list-icon {
+  flex: none;
+  width: calc(var(--px) * 16);
+  height: calc(var(--px) * 16);
+}
+
+.mac-empty {
+  padding: calc(var(--px) * 16);
+  font-size: calc(var(--px) * 10);
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Documents */
+
+.mac-doc {
+  padding: calc(var(--px) * 10) calc(var(--px) * 12) calc(var(--px) * 12);
+  font-size: calc(var(--px) * 10);
+  line-height: 1.45;
+}
+
+.mac-doc p + p {
+  margin-top: calc(var(--px) * 5);
+}
+
+.mac-doc-shot {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  margin-bottom: calc(var(--px) * 8);
+  border: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-doc-title {
+  margin-bottom: calc(var(--px) * 4);
+}
+
+.mac-doc-meta {
+  margin-top: calc(var(--px) * 6);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: calc(var(--px) * 8.5);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.mac-doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--px) * 8);
+  margin-top: calc(var(--px) * 10);
+  padding: calc(var(--px) * 3);
+}
+
+.mac-role {
+  padding-bottom: calc(var(--px) * 8);
+  margin-bottom: calc(var(--px) * 8);
+  border-bottom: calc(var(--px) * 1) dotted var(--ink);
+}
+
+.mac-role:last-child {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+.mac-role .mac-doc-meta {
+  margin-top: 0;
+}
+
+.mac-role ul {
+  margin-top: calc(var(--px) * 5);
+  list-style: none;
+}
+
+.mac-role li {
+  position: relative;
+  padding-left: calc(var(--px) * 10);
+}
+
+.mac-role li::before {
+  content: "–";
+  position: absolute;
+  left: 0;
+}
+
+.mac-btn {
+  display: inline-flex !important;
+  height: calc(var(--px) * 20);
+  align-items: center;
+  padding: 0 calc(var(--px) * 12) !important;
+  border: calc(var(--px) * 1) solid var(--ink) !important;
+  border-radius: calc(var(--px) * 6);
+  background: var(--paper) !important;
+}
+
+a.mac-btn:active,
+button.mac-btn:active {
+  background: var(--ink) !important;
+  color: var(--paper);
+}
+
+.mac-btn-default {
+  box-shadow: 0 0 0 calc(var(--px) * 1) var(--paper), 0 0 0 calc(var(--px) * 3) var(--ink);
+}
+
+.mac-btn.is-disabled {
+  color: var(--muted);
+  border-style: dotted !important;
+}
+
+.mac-memory {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin-top: calc(var(--px) * 8);
+  font-size: calc(var(--px) * 9);
+}
+
+.mac-memory-bar {
+  height: calc(var(--px) * 8);
+  margin-top: calc(var(--px) * 4);
+  border: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-memory-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+
+.mac-alert {
+  display: grid;
+  grid-template-columns: calc(var(--px) * 32) 1fr;
+  gap: calc(var(--px) * 6) calc(var(--px) * 12);
+  padding: calc(var(--px) * 12);
+  font-size: calc(var(--px) * 10);
+}
+
+.mac-alert svg {
+  width: calc(var(--px) * 32);
+  height: calc(var(--px) * 32);
+}
+
+.mac-alert .mac-btn {
+  grid-column: 2;
+  justify-self: end;
+  margin: calc(var(--px) * 3);
+}
+
+/* Voyager, the browser: toolbar, the page in miniature, a status line. */
+
+.mac-browser {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  user-select: none;
+}
+
+.mac-browser-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  padding: calc(var(--px) * 3) calc(var(--px) * 4);
+  border-bottom: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-tool {
+  display: grid !important;
+  flex: none;
+  width: calc(var(--px) * 18);
+  height: calc(var(--px) * 16);
+  place-items: center;
+  border: calc(var(--px) * 1) solid var(--ink) !important;
+  border-radius: calc(var(--px) * 3);
+  background: var(--paper) !important;
+}
+
+.mac-tool svg {
+  width: calc(var(--px) * 9);
+  height: calc(var(--px) * 9);
+  fill: currentColor;
+}
+
+.mac-tool:active:not(:disabled) {
+  background: var(--ink) !important;
+  color: var(--paper);
+}
+
+.mac-tool:disabled {
+  color: var(--muted);
+  border-style: dotted !important;
+}
+
+.mac-browser-url {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--px) * 16);
+  overflow: hidden;
+  padding: 0 calc(var(--px) * 4);
+  font-size: calc(var(--px) * 11);
+  line-height: calc(var(--px) * 14);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: calc(var(--px) * 1) solid var(--ink);
+  user-select: text;
+}
+
+.mac-browser-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #111111;
+}
+
+.mac-browser-view iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  border: 0;
+  background: #111111;
+  transform-origin: 0 0;
+  /* The page is already dithered; this only takes out any colour, to suit the screen. */
+  filter: grayscale(1);
+}
+
+.mac-browser-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--px) * 8);
+  font-size: calc(var(--px) * 11);
+  color: var(--paper);
+  background: #111111;
+}
+
+.mac-browser-progress {
+  width: calc(var(--px) * 120);
+  height: calc(var(--px) * 8);
+  border: calc(var(--px) * 1) solid var(--paper);
+  background: repeating-linear-gradient(90deg, var(--paper) 0 calc(var(--px) * 4), transparent calc(var(--px) * 4) calc(var(--px) * 8));
+  background-size: calc(var(--px) * 16) 100%;
+  animation: mac-progress 0.6s steps(4) infinite;
+}
+
+@keyframes mac-progress {
+  to { background-position: calc(var(--px) * 16) 0; }
+}
+
+.mac-browser-status {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: calc(var(--px) * 8);
+  padding: calc(var(--px) * 1) calc(var(--px) * 6);
+  font-size: calc(var(--px) * 10);
+  line-height: calc(var(--px) * 13);
+  border-top: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-browser-status a {
+  text-decoration: underline;
+  text-underline-offset: calc(var(--px) * 1.5);
+}
+
+/* Leave a message: a small mail window, then the sent mail. */
+
+.mac-mail {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: calc(var(--px) * 8);
+  padding: calc(var(--px) * 10) calc(var(--px) * 12) calc(var(--px) * 10);
+  font-size: calc(var(--px) * 12);
+  line-height: calc(var(--px) * 16);
+}
+
+.mac-mail-head {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: calc(var(--px) * 4) calc(var(--px) * 8);
+  align-items: center;
+  padding-bottom: calc(var(--px) * 8);
+  border-bottom: calc(var(--px) * 3) double var(--ink);
+}
+
+.mac-mail-head > :nth-child(odd) {
+  text-align: right;
+}
+
+.mac-mail-head dd {
+  overflow-wrap: anywhere;
+}
+
+/* The sent mail's headers sit tighter, like a printed message. */
+dl.mac-mail-head {
+  row-gap: calc(var(--px) * 1);
+  font-size: calc(var(--px) * 11);
+  line-height: calc(var(--px) * 14);
+}
+
+dl.mac-mail-head dt {
+  color: var(--muted);
+}
+
+.mac-field {
+  width: 100%;
+  min-width: 0;
+  padding: calc(var(--px) * 2) calc(var(--px) * 4);
+  font: inherit;
+  font-size: calc(var(--px) * 12);
+  line-height: calc(var(--px) * 16);
+  color: var(--ink);
+  caret-color: var(--ink);
+  background: var(--paper);
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: 0;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.mac-field:focus {
+  box-shadow: 0 0 0 calc(var(--px) * 1) var(--ink);
+}
+
+.mac-field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.mac-field:disabled {
+  color: var(--muted);
+}
+
+.mac-mail-text {
+  flex: 1;
+  min-height: calc(var(--px) * 56);
+  resize: none;
+}
+
+.mac-mail-body {
+  flex: 1;
+  min-height: calc(var(--px) * 48);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.mac-mail-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--px) * 6);
+  padding-top: calc(var(--px) * 6);
+  font-size: calc(var(--px) * 11);
+  border-top: calc(var(--px) * 1) dotted var(--ink);
+}
+
+/* A one-bit tick in a box. */
+.mac-mail-check {
+  position: relative;
+  flex: none;
+  width: calc(var(--px) * 12);
+  height: calc(var(--px) * 12);
+  border: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-mail-check::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--px) * 3);
+  top: calc(var(--px) * 1);
+  width: calc(var(--px) * 4);
+  height: calc(var(--px) * 7);
+  border: solid var(--ink);
+  border-width: 0 calc(var(--px) * 1.5) calc(var(--px) * 1.5) 0;
+  transform: rotate(45deg);
+}
+
+.mac-mail-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--px) * 10);
+  padding: calc(var(--px) * 3);
+}
+
+.mac-mail-count {
+  margin-right: auto;
+  font-size: calc(var(--px) * 10);
+  color: var(--muted);
+}
+
+.mac-btn:disabled {
+  color: var(--muted);
+  border-style: dotted !important;
+}
+
+.mac-btn:disabled.mac-btn-default {
+  box-shadow: 0 0 0 calc(var(--px) * 1) var(--paper), 0 0 0 calc(var(--px) * 3) var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mac-scroll-line { animation: none; background-position: 0 50%; }
+  .mac-caret { animation: none; }
+  .mac-browser-progress { animation: none; }
+}
