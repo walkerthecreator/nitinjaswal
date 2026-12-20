@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Nitin Jaswal · Space",
   description: "The portfolio of Nitin Jaswal, product engineer, told as a rocket launch and a trip past four planets.",
   alternates: {
-    canonical: "https://nitinjaswal.me/space",
+    canonical: "https://nitinjaswal.space/space",
   },
 };
 

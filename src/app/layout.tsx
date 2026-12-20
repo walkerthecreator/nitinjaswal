@@ -13,7 +13,7 @@ const themeScript = `
 `;
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://nitinjaswal.me"),
+  metadataBase: new URL("https://nitinjaswal.space"),
   title: "Nitin Jaswal",
   description: "Portfolio of Nitin Jaswal, a product engineer building durable software products.",
   keywords: ["Nitin Jaswal", "Product Engineer", "Software Engineer", "Portfolio"],
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://nitinjaswal.me",
+    url: "https://nitinjaswal.space",
     siteName: "Nitin Jaswal",
     title: "Nitin Jaswal - Product Engineer",
     description: "Portfolio of Nitin Jaswal, a product engineer building durable software products.",
@@ -54,9 +54,9 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: "https://nitinjaswal.me",
+    canonical: "https://nitinjaswal.space",
     types: {
-      "text/plain": "https://nitinjaswal.me/llms.txt",
+      "text/plain": "https://nitinjaswal.space/llms.txt",
     },
   },
 };
@@ -72,7 +72,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className={`${GeistSans.className} ${GeistSans.variable} bg-background text-foreground text-sm`}>
-        <Nav />
+        {/* The live site has one version, so there is nothing to switch between. */}
+        {process.env.NODE_ENV !== "production" && <Nav />}
         {children}
         <Analytics/>
         </body>

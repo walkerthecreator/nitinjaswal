@@ -170,7 +170,6 @@ ${projectList}
 
 ## Canonical pages
 
-- Portfolio: https://nitinjaswal.me
-- Agent view: https://nitinjaswal.me/agent
+- Portfolio: https://nitinjaswal.space
 `;
 }

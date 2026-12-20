@@ -41,6 +41,19 @@ export function GlobeIcon(props: IconProps) {
   );
 }
 
+// The Tape Deck: a cassette, with its reel window and the trapezoid at the bottom.
+export function CassetteIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3.5 6.5h26v18h-26z" {...stroke} />
+      <path d="M8.5 10.5h16v6h-16z" {...line} />
+      <circle cx="12.5" cy="13.5" r="1.5" {...line} />
+      <circle cx="20.5" cy="13.5" r="1.5" {...line} />
+      <path d="M9.5 24.5l2-3h10l2 3M5.5 8.5h.5M27 8.5h.5" {...line} />
+    </Svg>
+  );
+}
+
 export function DocumentIcon(props: IconProps) {
   return (
     <Svg {...props}>

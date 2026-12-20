@@ -6,6 +6,9 @@ import { createMacScene } from "./scene";
 import { paintTexture, SCREEN_H, SCREEN_W, TEXTURE_H, TEXTURE_W, type ScreenState } from "./screen";
 import Desktop from "./os/Desktop";
 import { desktopMetrics, type Metrics } from "./os/metrics";
+import { PATTERNS } from "./os/patterns";
+import { Hello } from "./os/power";
+import { getSettings, subscribeSettings } from "./os/system";
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -24,31 +27,56 @@ export default function MacExperience() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const desktopRef = useRef<HTMLDivElement>(null);
-  const introRef = useRef<HTMLDivElement>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [active, setActive] = useState(false);
+  const [loadProgress, setLoadProgress] = useState(0.08);
+  const [loadDone, setLoadDone] = useState(false);
+  const [hideLoader, setHideLoader] = useState(false);
   const goRef = useRef<((to: 0 | 1) => void) | null>(null);
+  const powerRef = useRef<((to: "on" | "off") => void) | null>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
     const canvas = canvasRef.current;
     const desktop = desktopRef.current;
-    const intro = introRef.current;
-    if (!section || !canvas || !desktop || !intro) return;
+    if (!section || !canvas || !desktop) return;
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const state: ScreenState = { cursor: true, clock: clock() };
+    // The machine starts switched off; the scroll that flies the camera in also switches it
+    // on, and Shut Down switches it off again.
+    const state: ScreenState = { cursor: true, clock: clock(), mode: "off", pattern: PATTERNS[getSettings().pattern].rows };
 
     const texture = document.createElement("canvas");
     texture.width = TEXTURE_W;
     texture.height = TEXTURE_H;
     paintTexture(texture, state);
 
+    let finished = false;
+    let doneTimer = 0;
+    let removeTimer = 0;
+    const finishLoading = () => {
+      if (finished) return;
+      finished = true;
+      setLoadProgress(1);
+      const hold = still ? 0 : 280;
+      doneTimer = window.setTimeout(() => {
+        setLoadDone(true);
+        removeTimer = window.setTimeout(() => setHideLoader(true), still ? 0 : 620);
+      }, hold);
+    };
+    const safetyTimer = window.setTimeout(finishLoading, 5000);
+
     let scene: ReturnType<typeof createMacScene>;
     try {
-      scene = createMacScene(canvas, texture);
+      scene = createMacScene(canvas, texture, (progress) => {
+        setLoadProgress((prev) => Math.max(prev, progress));
+        if (progress >= 0.999) finishLoading();
+      });
     } catch {
       // No WebGL: go straight to the live desktop.
+      window.clearTimeout(safetyTimer);
+      setLoadDone(true);
+      setHideLoader(true);
       setMetrics(desktopMetrics(window.innerWidth, window.innerHeight));
       desktop.style.opacity = "1";
       desktop.style.pointerEvents = "auto";
@@ -101,6 +129,16 @@ export default function MacExperience() {
     };
 
     document.fonts.ready.then(repaint);
+    // The Control Panel's desktop pattern shows on the 3D screen too.
+    const unsubscribe = subscribeSettings(() => {
+      state.pattern = PATTERNS[getSettings().pattern].rows;
+      repaint();
+    });
+    powerRef.current = (to) => {
+      state.mode = to === "on" ? "desktop" : "off";
+      repaint();
+      if (to === "off") go(0);
+    };
     const blink = window.setInterval(() => {
       state.cursor = !state.cursor;
       state.clock = clock();
@@ -127,9 +165,20 @@ export default function MacExperience() {
     let onScreen = true;
     let live = false;
 
+    let warmUp = 0;
     const go = (to: 0 | 1) => {
       if (to === goal) return;
       goal = to;
+      // Switching on: the tube lights a moment after the move starts.
+      if (to === 1 && state.mode === "off") {
+        window.clearTimeout(warmUp);
+        warmUp = window.setTimeout(() => {
+          if (state.mode === "off" && goal === 1) {
+            state.mode = "boot";
+            repaint();
+          }
+        }, 350);
+      }
       const ms = still ? 0 : Math.abs(to - shown) * (to ? IN_MS : OUT_MS);
       tween = { from: shown, to, start: performance.now(), ms };
       gestureUntil = performance.now() + ms;
@@ -153,7 +202,6 @@ export default function MacExperience() {
       pointer.x += (pointerTarget.x - pointer.x) * (1 - Math.exp(-dt * 4));
       pointer.y += (pointerTarget.y - pointer.y) * (1 - Math.exp(-dt * 4));
 
-      intro.style.opacity = String(1 - smoothstep(0.0, 0.12, shown));
       const handoff = smoothstep(0.93, 0.99, shown);
       desktop.style.opacity = String(handoff);
       // The desktop only takes clicks once it has fully replaced the 3D view.
@@ -265,6 +313,12 @@ export default function MacExperience() {
     return () => {
       cancelAnimationFrame(raf);
       window.clearInterval(blink);
+      window.clearTimeout(warmUp);
+      window.clearTimeout(safetyTimer);
+      window.clearTimeout(doneTimer);
+      window.clearTimeout(removeTimer);
+      unsubscribe();
+      powerRef.current = null;
       observer.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointer);
@@ -283,27 +337,26 @@ export default function MacExperience() {
   return (
     <section ref={sectionRef} className="relative h-[100svh] overflow-hidden">
       <div className="absolute inset-0">
+        <h1 className="sr-only">{profile.name}</h1>
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full cursor-pointer" />
 
-        <div ref={introRef} className="pointer-events-none absolute inset-0 text-[10.5px] uppercase tracking-[0.16em] text-[#e8e2d4]">
-          <div className="absolute left-6 top-6 sm:left-10 sm:top-9">
-            <h1 className="font-medium">{profile.name}</h1>
-            <p className="mt-1.5 text-[#e8e2d4]/50">{profile.role}</p>
-          </div>
-          <p className="absolute right-6 top-6 text-right text-[#e8e2d4]/50 sm:right-10 sm:top-9">
-            Fig. 01
-            <br />
-            The machine
-          </p>
-          <div className="absolute bottom-24 left-6 flex items-end gap-3 text-[#e8e2d4]/70 sm:bottom-9 sm:left-10">
-            <span className="mac-scroll-line" />
-            <span>Scroll to power in</span>
-          </div>
+        <div ref={desktopRef} style={{ opacity: 0, pointerEvents: "none" }} className="mac-glass absolute inset-0">
+          {metrics && <Desktop metrics={metrics} active={active} onPower={(to) => powerRef.current?.(to)} />}
         </div>
 
-        <div ref={desktopRef} style={{ opacity: 0, pointerEvents: "none" }} className="mac-glass absolute inset-0">
-          {metrics && <Desktop metrics={metrics} active={active} onShutDown={() => goRef.current?.(0)} />}
-        </div>
+        {!hideLoader && (
+          <div className={`mac-loader${loadDone ? " is-done" : ""}`} role="status" aria-live="polite" aria-label="Getting system ready">
+            <div className="mac-loader-inner">
+              <div className="mac-loader-hello">
+                <Hello />
+              </div>
+              <p className="mac-loader-label">Getting system ready</p>
+              <div className="mac-loader-track" aria-hidden="true">
+                <div className="mac-loader-fill" style={{ width: `${Math.round(loadProgress * 100)}%` }} />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

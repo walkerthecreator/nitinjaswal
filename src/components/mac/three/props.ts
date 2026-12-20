@@ -15,20 +15,35 @@ function rod(from: THREE.Vector3, to: THREE.Vector3, radius: number, material: T
 }
 
 // A solid desk top with a softly rounded front edge, rather than an endless floor.
-export function buildDesk(top: THREE.Material, edge: THREE.Material) {
+export function buildDesk(top: THREE.Material, edge: THREE.Material, { left = -1.2, right = 1.2, back = -0.98 } = {}) {
   const group = new THREE.Group();
-  const width = 2.4;
-  const depth = 1.5;
+  const width = right - left;
+  const x = (left + right) / 2;
   const thickness = 0.034;
   const front = 0.52;
+  const depth = front - back;
 
   const slab = new THREE.Mesh(rounded(width, thickness, depth, 0.007, 5), top);
-  slab.position.set(0, -thickness / 2, front - depth / 2);
+  slab.position.set(x, -thickness / 2, front - depth / 2);
   group.add(slab);
 
   // A darker lacquered band along the front edge, like a solid wood lipping.
   const lip = new THREE.Mesh(rounded(width - 0.01, thickness - 0.006, 0.012, 0.004, 3), edge);
-  lip.position.set(0, -thickness / 2, front - 0.0045);
+  lip.position.set(x, -thickness / 2, front - 0.0045);
+
+  // Underneath, for views that look past the front edge: an apron and four square legs
+  // down to the floor.
+  const floor = -0.74;
+  const apron = new THREE.Mesh(rounded(width - 0.1, 0.07, 0.02, 0.004, 2), edge);
+  apron.position.set(x, -thickness - 0.035, front - 0.05);
+  group.add(apron);
+  for (const lx of [left + 0.05, right - 0.05]) {
+    for (const lz of [front - 0.05, back + 0.05]) {
+      const leg = new THREE.Mesh(rounded(0.05, -floor - thickness, 0.05, 0.004, 2), edge);
+      leg.position.set(lx, (floor - thickness) / 2, lz);
+      group.add(leg);
+    }
+  }
   group.add(lip);
   return group;
 }

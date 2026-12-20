@@ -7,13 +7,23 @@ import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { CONTENT_WORLD_H, CONTENT_WORLD_W, SCREEN_H, SCREEN_W } from "./screen";
-import { buildComputer, BULGE, OPEN_Y, SCREEN_Z } from "./three/computer";
-import { buildFloppy, buildKeyboard, buildMouse, buildMousePad, cable, coiledCord } from "./three/peripherals";
-import { buildDesk, buildLamp, buildMug, buildNotepad, buildPlug } from "./three/props";
-import { plasticTexture, woodTexture } from "./three/textures";
+import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { CONTENT_WORLD_H, CONTENT_WORLD_W, PLANE_W, SCREEN_H, SCREEN_W } from "./screen";
+import { buildComputer, BULGE, OPEN_Y, REAR_Z, SCREEN_Z } from "./three/computer";
+import { buildDeskMat, buildFloppy, buildKeyboard, buildMouse, cable, coiledCord } from "./three/peripherals";
+import { buildDesk, buildMug, buildNotepad, buildPlug } from "./three/props";
+import { buildCarPlinth, buildCoaster, buildRaceCar, buildSpareTyres, buildVerticalBooks } from "./three/decor";
+import { BACK_Z as WALL_Z, buildRoom, LEFT_X, WINDOW } from "./three/room";
+import { plasticTexture } from "./three/textures";
 
-const BG = "#0d0c0b";
+// A real sunlit room, photographed in 360 degrees, lights the scene and fills its
+// reflections. "Lebombo" by Poly Haven, CC0.
+const ROOM_HDR = "/lab/mac/room-lebombo-1k.hdr";
+const ENV_TURN = 0;
+
+// A summer afternoon: the warm cream of the sunlit room behind the desk.
+const BG = "#f2e6cf";
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -26,7 +36,7 @@ const FinishShader = {
   uniforms: {
     tDiffuse: { value: null },
     uTime: { value: 0 },
-    uVignette: { value: 0.4 },
+    uVignette: { value: 0.28 },
     uGrain: { value: 0.03 },
   },
   vertexShader: `
@@ -42,9 +52,10 @@ const FinishShader = {
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec4 color = texture2D(tDiffuse, vUv);
+      vec3 c = color.rgb;
       float v = 1.0 - uVignette * smoothstep(0.3, 0.95, length((vUv - 0.5) * vec2(1.25, 1.0)));
       float grain = (hash(gl_FragCoord.xy + fract(uTime * 7.0) * 113.0) - 0.5) * uGrain;
-      gl_FragColor = vec4(color.rgb * v + grain, color.a);
+      gl_FragColor = vec4(c * v + grain, color.a);
     }
   `,
 };
@@ -63,23 +74,37 @@ export type MacScene = {
 // A rectangle in CSS pixels, relative to the viewport.
 export type ScreenRect = { x: number; y: number; w: number; h: number };
 
-export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanvasElement): MacScene {
+export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanvasElement, onProgress?: (progress: number, status: string) => void): MacScene {
+  let hdrDone = false;
+  let artDone = false;
+  let firstFrameDone = false;
+  const report = (status?: string) => {
+    if (!onProgress) return;
+    const total = 0.45 + (hdrDone ? 0.25 : 0) + (artDone ? 0.2 : 0) + (firstFrameDone ? 0.1 : 0);
+    const label =
+      status ??
+      (!hdrDone ? "Lighting the room" : !artDone ? "Hanging the Monet print" : !firstFrameDone ? "Warming up the CRT" : "Ready");
+    onProgress(total, label);
+  };
+  onProgress?.(0.18, "Building desk & monitor");
+
   const lowPower = window.matchMedia("(hover: none)").matches || window.innerWidth < 700;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  // Neutral keeps the beige and the screen's paper close to their true colours.
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1;
+  // A filmic curve: bright sunlight rolls off the way it does on film rather than clipping,
+  // with the contrast of a photograph.
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   // Nothing on the desk moves, so the shadow maps are drawn once rather than every frame.
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(BG);
-  const fog = new THREE.Fog(BG, 2, 4.5);
+  const fog = new THREE.Fog(BG, 3, 9);
   scene.fog = fog;
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -87,7 +112,31 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   const environment = pmrem.fromScene(room, 0.04).texture;
   room.dispose();
   scene.environment = environment;
-  scene.environmentIntensity = 0.16;
+  scene.environmentIntensity = 0.32;
+  // Swap the generated room for the photographed one once it has loaded.
+  let photographed: THREE.Texture | null = null;
+  let disposed = false;
+  new HDRLoader().load(
+    ROOM_HDR,
+    (hdr) => {
+      if (disposed) return hdr.dispose();
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      photographed = pmrem.fromEquirectangular(hdr).texture;
+      hdr.dispose();
+      scene.environment = photographed;
+      scene.environmentIntensity = 0.32;
+      // Turn the room so its windows sit on the left, with the sun.
+      scene.environmentRotation.set(0, ENV_TURN, 0);
+      hdrDone = true;
+      report();
+    },
+    undefined,
+    () => {
+      if (disposed) return;
+      hdrDone = true;
+      report();
+    },
+  );
 
   // ------------------------------------------------------------ Materials
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -108,19 +157,24 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   const recess = new THREE.MeshStandardMaterial({ color: "#1b1a17", roughness: 0.78 });
   const rubber = new THREE.MeshStandardMaterial({ color: "#151413", roughness: 0.95 });
   const cord = new THREE.MeshPhysicalMaterial({ color: "#a79a7d", roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.3 });
-  const pad = new THREE.MeshStandardMaterial({ color: "#26292e", roughness: 0.98 });
+  // Deep matte black woven cloth desk mat with fine grain and subtle stitched trim.
+  const matGrain = grain.clone();
+  matGrain.needsUpdate = true;
+  matGrain.anisotropy = anisotropy;
+  matGrain.repeat.set(12, 5);
+  const pad = new THREE.MeshStandardMaterial({ color: "#17181b", roughness: 0.96, bumpMap: matGrain, bumpScale: 0.55 });
+  const padStitch = new THREE.MeshStandardMaterial({ color: "#2b2e34", roughness: 0.9 });
 
-  const wood = woodTexture();
-  wood.anisotropy = anisotropy;
-  wood.repeat.set(1.8, 2.25);
-  const desk = new THREE.MeshPhysicalMaterial({ map: wood, roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.35 });
-  const deskEdge = new THREE.MeshPhysicalMaterial({ color: "#2b1c12", roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 });
+  const deskGrain = grain.clone();
+  deskGrain.needsUpdate = true;
+  deskGrain.anisotropy = anisotropy;
+  deskGrain.repeat.set(9, 4);
+  // Matte graphite finish: subtle powder-coated grain, no clearcoat.
+  const desk = new THREE.MeshStandardMaterial({ color: "#3a3d42", roughness: 0.88, metalness: 0.08, bumpMap: deskGrain, bumpScale: 0.2 });
+  const deskEdge = new THREE.MeshStandardMaterial({ color: "#2b2d31", roughness: 0.9, metalness: 0.1 });
 
-  const enamel = new THREE.MeshPhysicalMaterial({ color: "#22362d", roughness: 0.32, metalness: 0.15, clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
-  const lining = new THREE.MeshStandardMaterial({ color: "#f1e7d2", roughness: 0.55, emissive: "#ffcf8a", emissiveIntensity: 0.5, side: THREE.DoubleSide });
-  const brass = new THREE.MeshStandardMaterial({ color: "#b48f56", metalness: 1, roughness: 0.32 });
-  const bulbGlow = new THREE.MeshStandardMaterial({ color: "#fff4dc", emissive: "#ffd394", emissiveIntensity: 7 });
-  const glaze = new THREE.MeshPhysicalMaterial({ color: "#e9e3d6", roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide });
+  // A peacock-teal glaze.
+  const glaze = new THREE.MeshPhysicalMaterial({ color: "#14707a", roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide });
   const coffee = new THREE.MeshPhysicalMaterial({ color: "#2a160b", roughness: 0.08, clearcoat: 1 });
   const paper = new THREE.MeshStandardMaterial({ color: "#ebe4d2", roughness: 0.92 });
   const binding = new THREE.MeshStandardMaterial({ color: "#5a2b23", roughness: 0.7 });
@@ -134,28 +188,31 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   screenTexture.anisotropy = anisotropy;
 
   const computer = buildComputer({ plastic, plasticDark, recess, rubber }, screenTexture);
+  // The screen is light, not a surface: keep its picture out of the film curve so it
+  // matches the live desktop that replaces it.
+  computer.screenMaterial.toneMapped = false;
   scene.add(computer.group);
 
+  const deskMat = buildDeskMat(pad, padStitch);
+  deskMat.position.set(0.05, 0, 0.22);
+  scene.add(deskMat);
+
   const keyboard = buildKeyboard(plastic, keycap, recess);
-  keyboard.group.position.set(-0.025, 0, 0.27);
+  keyboard.group.position.set(-0.025, 0.0038, 0.27);
   keyboard.group.rotation.y = 0.03;
   scene.add(keyboard.group);
 
-  const mousePad = buildMousePad(pad);
-  mousePad.position.set(0.255, 0, 0.22);
-  mousePad.rotation.z = 0.08;
   const mouse = buildMouse(plastic, recess);
   mouse.position.set(0.25, 0.0038, 0.225);
   mouse.rotation.y = -0.12;
   mouse.updateMatrixWorld();
-  scene.add(mousePad, mouse);
+  scene.add(mouse);
 
   // The mouse cable leaves the nose of the mouse, runs off the pad, round the right side of
-  // the computer and into a plug on its back panel.
+  // the wide CRT housing and into the rear input bay.
   const nose = (x: number, y: number, z: number) => mouse.localToWorld(new THREE.Vector3(x, y, z)).toArray() as [number, number, number];
-  const BACK_Z = -0.268;
   const mousePlug = buildPlug(cord, steel);
-  mousePlug.position.set(0.07, 0.035, BACK_Z - 0.007);
+  mousePlug.position.set(0.055, 0.157, REAR_Z - 0.005);
   mousePlug.rotation.y = Math.PI;
   scene.add(mousePlug);
   scene.add(
@@ -163,66 +220,87 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
       [
         nose(0, 0.0085, -0.04),
         nose(0, 0.0072, -0.054),
-        nose(0, 0.0029, -0.07),
-        [0.257, 0.0064, 0.14],
-        [0.253, 0.0042, 0.123],
-        [0.243, 0.0017, 0.1],
-        [0.2, 0.0017, 0.04],
-        [0.166, 0.0017, -0.03],
-        [0.152, 0.0017, -0.12],
-        [0.15, 0.0017, -0.24],
-        [0.133, 0.0017, -0.305],
-        [0.092, 0.004, -0.322],
-        [0.072, 0.019, -0.31],
-        [0.07, 0.035, BACK_Z - 0.024],
+        nose(0, 0.0056, -0.072),
+        [0.256, 0.0055, 0.115],
+        [0.252, 0.0055, 0.09],
+        [0.246, 0.0017, 0.06],
+        [0.238, 0.0017, 0.02],
+        [0.232, 0.0017, -0.06],
+        [0.215, 0.0017, -0.18],
+        [0.186, 0.0017, -0.29],
+        [0.145, 0.0017, -0.355],
+        [0.09, 0.015, -0.368],
+        [0.062, 0.095, -0.362],
+        [0.055, 0.157, REAR_Z - 0.02],
       ],
       cord,
     ),
   );
 
-  // The keyboard cord plugs into a jack low on the front of the case.
-  const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0046, 0.013, 16), cord);
-  jack.rotation.x = Math.PI / 2;
-  jack.position.set(-0.1, 0.03, 0.006);
-  const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.002, 24), recess);
-  socket.rotation.x = Math.PI / 2;
-  socket.position.set(-0.1, 0.03, 0.0);
-  scene.add(jack, socket);
+  // Right side of the desk: vertical books arranged neatly against the back wall,
+  // with the model F1 car on a collector plinth and spare soft-compound tyres in front.
+  const books = buildVerticalBooks();
+  books.position.set(0.5, 0, -0.495);
+  books.rotation.y = 0;
+  scene.add(books);
 
-  // Around the computer: a lamp on the left, a mug on the right, a notepad by the disk.
-  const lamp = buildLamp(enamel, lining, brass, bulbGlow, rubber);
-  lamp.group.position.set(-0.4, 0, -0.06);
-  lamp.group.updateMatrixWorld(true);
-  scene.add(lamp.group);
+  const plinth = buildCarPlinth();
+  plinth.group.position.set(0.49, 0, 0.08);
+  plinth.group.rotation.y = 0.42;
+  scene.add(plinth.group);
+
+  const car = buildRaceCar();
+  car.scale.setScalar(1 / 30);
+  car.position.set(0.49, plinth.top, 0.08);
+  car.rotation.y = 0.42;
+  scene.add(car);
+
+  const tyres = buildSpareTyres();
+  tyres.position.set(0.585, 0, -0.055);
+  scene.add(tyres);
+
+  const study = buildRoom(lowPower, () => {
+    if (disposed) return;
+    artDone = true;
+    report();
+  });
+  scene.add(study.group);
+
+  // Left side by the sunlit window: cork coaster + teal mug, the floppy disk, and notepad.
+  const coaster = buildCoaster();
+  coaster.position.set(-0.43, 0, -0.1);
+  scene.add(coaster);
   const mug = buildMug(glaze, coffee);
-  mug.position.set(0.39, 0, -0.03);
-  mug.rotation.y = -0.7;
+  mug.position.set(-0.43, 0.0036, -0.1);
+  mug.rotation.y = 0.7;
   scene.add(mug);
+
+  const floppy = buildFloppy();
+  floppy.position.set(-0.37, 0, 0.13);
+  floppy.rotation.y = -0.28;
+  scene.add(floppy);
+
   const notepad = buildNotepad(paper, binding, ruled);
   notepad.position.set(-0.43, 0, 0.29);
   notepad.rotation.y = 0.32;
   scene.add(notepad);
 
-  const floppy = buildFloppy();
-  floppy.position.set(-0.29, 0, 0.215);
-  floppy.rotation.y = 0.42;
-  scene.add(floppy);
 
   scene.add(
     coiledCord(
       [
-        [-0.135, 0.022, 0.145],
-        [-0.16, 0.0045, 0.105],
-        [-0.15, 0.0045, 0.055],
-        [-0.115, 0.0045, 0.022],
-        [-0.104, 0.017, 0.02],
-        [-0.1, 0.03, 0.016],
+        [-0.135, 0.0258, 0.145],
+        [-0.155, 0.0083, 0.11],
+        [-0.148, 0.0065, 0.085],
+        [-0.142, 0.0045, 0.04],
+        [-0.115, 0.0045, -0.02],
+        [-0.085, 0.0045, -0.08],
       ],
       cord,
     ),
   );
 
-  const table = buildDesk(desk, deskEdge);
+  const table = buildDesk(desk, deskEdge, { left: LEFT_X, right: 1.6, back: WALL_Z });
   scene.add(table);
 
   scene.traverse((object) => {
@@ -234,53 +312,47 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   table.traverse((object) => (object.castShadow = false));
 
   // ------------------------------------------------------------ Lights
-  // A large softbox up front-left gives the plastic broad, soft highlights; a warm spot
-  // from the right casts the shadows; a cool rim separates the case from the dark.
+  // Afternoon sun through the window on the left: warm, hard-edged, casting the window
+  // frame across the desk and the board. Shadows are filled by blue sky light, and a large
+  // soft fill from the front keeps the faces of the computer open.
   RectAreaLightUniformsLib.init();
-  const softbox = new THREE.RectAreaLight("#fff3e2", 1.1, 1.0, 0.7);
-  softbox.position.set(-0.6, 0.95, 0.85);
+  const softbox = new THREE.RectAreaLight("#eef4ff", 0.3, 1.2, 0.8);
+  softbox.position.set(0.3, 0.9, 1.1);
   softbox.lookAt(0, 0.16, 0);
 
-  const key = new THREE.SpotLight("#ffe7c8", 7, 0, 0.36, 0.85, 2);
-  key.position.set(0.6, 1.3, 0.8);
-  key.target.position.set(0, 0.12, -0.02);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.bias = -0.00015;
-  key.shadow.normalBias = 0.006;
-  key.shadow.radius = 6;
-  key.shadow.camera.near = 0.6;
-  key.shadow.camera.far = 3;
+  const toSun = new THREE.Vector3(-1, 0.85, 0.55).normalize();
+  const sun = new THREE.DirectionalLight("#ffeccc", 3.4);
+  sun.target.position.set(0.1, 0.2, -0.1);
+  sun.position.copy(sun.target.position).addScaledVector(toSun, 4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
+  sun.shadow.camera.left = -1.5;
+  sun.shadow.camera.right = 1.5;
+  sun.shadow.camera.top = 1.5;
+  sun.shadow.camera.bottom = -1.5;
+  sun.shadow.camera.near = 0.5;
+  sun.shadow.camera.far = 9;
+  sun.shadow.bias = -0.0002;
+  sun.shadow.normalBias = 0.004;
+  // A soft penumbra: the sun is a disc, not a point.
+  sun.shadow.radius = 5;
 
-  const rim = new THREE.DirectionalLight("#d9dcf2", 0.4);
-  rim.position.set(-1.1, 0.9, -1.6);
-  const bounce = new THREE.HemisphereLight("#fff8ee", "#2a1d14", 0.08);
-  const glow = new THREE.PointLight("#dfe8ff", 0.07, 0.9, 2);
-  glow.position.set(0, OPEN_Y - 0.03, 0.09);
-  scene.add(softbox, key, key.target, rim, bounce, glow);
+  // Sky through the window: a cool light from the window side, without shadows.
+  const skylight = new THREE.RectAreaLight("#bcdcff", 1.4, WINDOW.z1 - WINDOW.z0, WINDOW.y1 - WINDOW.y0);
+  skylight.position.set(LEFT_X - 0.05, (WINDOW.y0 + WINDOW.y1) / 2, (WINDOW.z0 + WINDOW.z1) / 2);
+  skylight.lookAt(0.5, (WINDOW.y0 + WINDOW.y1) / 2, (WINDOW.z0 + WINDOW.z1) / 2);
 
-  // The desk lamp: a warm pool of light on the desk in front of the computer.
-  const lampLight = new THREE.SpotLight("#ffc888", 0.5, 0, 0.78, 0.75, 2);
-  lampLight.position.copy(lamp.group.localToWorld(lamp.bulb.clone()));
-  lampLight.target.position.copy(lamp.group.localToWorld(lamp.aim.clone()));
-  if (!lowPower) {
-    lampLight.castShadow = true;
-    lampLight.shadow.mapSize.set(1024, 1024);
-    lampLight.shadow.camera.near = 0.02;
-    lampLight.shadow.camera.far = 1.4;
-    lampLight.shadow.bias = -0.0002;
-    lampLight.shadow.normalBias = 0.004;
-    lampLight.shadow.radius = 4;
-  }
-  scene.add(lampLight, lampLight.target);
+  // The photographed room does most of the fill; this adds the warm bounce off the desk.
+  const bounce = new THREE.HemisphereLight("#dfe8f5", "#d9b48a", 0.2);
+  scene.add(softbox, sun, sun.target, skylight, bounce);
 
   // ------------------------------------------------------------ Camera
   const camera = new THREE.PerspectiveCamera(28, 1, 0.004, 20);
   const screenCenter = new THREE.Vector3(0, OPEN_Y, SCREEN_Z + BULGE);
-  const startLook = new THREE.Vector3(0.0, 0.14, 0.01);
+  const startLook = new THREE.Vector3(0.04, 0.16, -0.01);
   const endLook = new THREE.Vector3();
   const look = new THREE.Vector3();
-  let startDistance = 1.3;
+  let startDistance = 1.54;
   let endDistance = 0.3;
   let maxRatio = lowPower ? 1.5 : 2;
   let viewW = 1;
@@ -292,7 +364,8 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   const cornerA = new THREE.Vector3();
   const cornerB = new THREE.Vector3();
   const screenRect = (cam: THREE.PerspectiveCamera) => {
-    const z = SCREEN_Z + BULGE * 0.5;
+    const edgeU = CONTENT_WORLD_W / PLANE_W;
+    const z = SCREEN_Z + BULGE * (1 - edgeU * edgeU);
     cornerA.set(screenCenter.x - CONTENT_WORLD_W / 2, screenCenter.y + CONTENT_WORLD_H / 2, z).project(cam);
     cornerB.set(screenCenter.x + CONTENT_WORLD_W / 2, screenCenter.y - CONTENT_WORLD_H / 2, z).project(cam);
     const x = ((cornerA.x + 1) / 2) * viewW;
@@ -311,7 +384,14 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
     ao.blendIntensity = 0.85;
     composer.addPass(ao);
   }
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.08, 0.35, 0.9);
+  // A shallow depth of field, as a real lens this close to a desk has: the computer sharp,
+  // the board behind it soft.
+  let dof: BokehPass | null = null;
+  if (!lowPower) {
+    dof = new BokehPass(scene, camera, { focus: 1.3, aperture: 0.004, maxblur: 0.004 });
+    composer.addPass(dof);
+  }
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.06, 0.5, 0.95);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const finish = new ShaderPass(FinishShader);
@@ -350,10 +430,10 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
     endCamera.position.copy(endLook).setZ(endLook.z + endDistance);
     endCamera.lookAt(endLook);
     endCamera.updateMatrixWorld();
-    // Portrait screens step back so the keyboard and mouse still fit across.
-    startDistance = 1.32 * Math.max(1, 0.95 / aspect);
-    fog.near = startDistance + 0.1;
-    fog.far = startDistance + 1.9;
+    // Portrait screens step back so the wide CRT, desk props, keyboard and mouse still fit across.
+    startDistance = 1.54 * Math.max(1, 1.08 / aspect);
+    fog.near = startDistance + 1.5;
+    fog.far = startDistance + 9;
   };
 
   const render = (progress: number, pointer: { x: number; y: number }, seconds: number) => {
@@ -361,7 +441,7 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
     const t = smoothstep(0, 0.94, progress);
     const turn = easeInOut(Math.min(1, t / 0.78));
 
-    const azimuth = (0.58 + pointer.x * 0.09 + Math.sin(seconds * 0.23) * 0.025) * (1 - turn);
+    const azimuth = (pointer.x * 0.09 + Math.sin(seconds * 0.23) * 0.025) * (1 - turn);
     const elevation = (0.19 - pointer.y * 0.05 + Math.sin(seconds * 0.31) * 0.01) * (1 - turn);
     // Log-space dolly: the approach keeps slowing as it closes in.
     const distance = startDistance * Math.pow(endDistance / startDistance, t);
@@ -378,17 +458,32 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
     // screen is seamless.
     const close = smoothstep(0.62, 0.97, t);
     computer.glassMaterial.opacity = 0.09 * (1 - smoothstep(0.55, 0.92, t));
-    bloom.strength = 0.08 * (1 - close);
-    finish.uniforms.uVignette.value = 0.4 * (1 - close);
+    bloom.strength = 0.06 * (1 - close);
+    finish.uniforms.uVignette.value = 0.28 * (1 - close);
     finish.uniforms.uGrain.value = 0.03 * (1 - close);
+    if (dof) {
+      // Focus on the computer; the blur fades as the camera nears the screen.
+      const uniforms = dof.uniforms as Record<string, THREE.IUniform>;
+      uniforms.focus.value = camera.position.distanceTo(look);
+      uniforms.maxblur.value = 0.004 * (1 - close);
+      dof.enabled = close < 0.99;
+    }
+    study.update(seconds);
     finish.uniforms.uTime.value = seconds;
-    glow.intensity = 0.07 * (0.95 + 0.05 * Math.sin(seconds * 7.3));
+    // Power LED glows green as the monitor powers on.
+    computer.ledMaterial.emissiveIntensity = smoothstep(0.02, 0.12, progress) * 1.4;
     // The screen is dimmed a little in the wide shot so it sits in the scene, and brought
     // back to full paper white as the camera arrives, to match the sharp copy.
     const level = 0.84 + 0.16 * close;
     computer.screenMaterial.color.setRGB(level, level * 1.02, level);
     composer.render();
+    if (!firstFrameDone) {
+      firstFrameDone = true;
+      report();
+    }
   };
+
+  report();
 
   return {
     resize,
@@ -418,6 +513,10 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
         }
       });
       grain.dispose();
+      deskGrain.dispose();
+      matGrain.dispose();
+      disposed = true;
+      photographed?.dispose();
       screenTexture.dispose();
       environment.dispose();
       pmrem.dispose();

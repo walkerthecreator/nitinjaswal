@@ -1,17 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { COPY, ICON_X, ICONS, measurer, MENU, menuPositions, SCREEN_W, WIN } from "../screen";
+import { BROWSER_WIN, COPY, ICON_X, ICONS, measurer, MENU, menuPositions, SCREEN_W, WIN } from "../screen";
 import { AboutView, AlertView, ContactView, ExperienceView, FinderView, MessageView, ProjectView, WelcomeView, workItems, type FinderItem } from "./contents";
-import { ArrowCursor, FolderIcon, GlobeIcon, TrashIcon, WatchCursor } from "./icons";
+import { ArrowCursor, CassetteIcon, FolderIcon, GlobeIcon, TrashIcon, WatchCursor } from "./icons";
 import { u, type Metrics } from "./metrics";
 import Window, { type WindowFrame } from "./Window";
 import Browser from "./Browser";
+import TapeDeckView from "./TapeDeckView";
+import { AlarmClockView, alarmTime, CalendarView, DEFAULT_ALARM, ringAlarm, type Alarm } from "./accessories";
+import { CalculatorView, ControlPanelView, KeyCapsView, NotePadView } from "./desk";
+import { PATTERNS, patternUrl } from "./patterns";
+import { PowerOffScreen, SafeScreen, ScreenSaver, StartupScreen, type BootStage } from "./power";
+import { beep, click, useSettings } from "./system";
 
-type Kind = "welcome" | "work" | "project" | "experience" | "contact" | "message" | "browser" | "about" | "trash" | "alert";
+type Kind = "welcome" | "work" | "project" | "experience" | "contact" | "message" | "browser" | "tape" | "clock" | "calendar" | "calculator" | "notepad" | "keycaps" | "control" | "about" | "trash" | "alert";
 type Win = WindowFrame & { kind: Kind; project?: number; message?: string; view?: "icon" | "list"; restore?: Rect };
 type Rect = { x: number; y: number; w: number; h: number };
-type IconId = "work" | "experience" | "contact" | "voyager" | "trash";
+type IconId = "work" | "experience" | "contact" | "voyager" | "tape" | "trash";
 type DeskIcon = { id: IconId; label: string; x: number; y: number };
 type MenuItem = { label: string; action?: () => void; disabled?: boolean; checked?: boolean } | { divider: true };
 
@@ -22,7 +28,14 @@ const SIZE: Record<Kind, [number, number]> = {
   experience: [312, 238],
   contact: [272, 150],
   message: [316, 276],
-  browser: [372, 270],
+  browser: [BROWSER_WIN.w, BROWSER_WIN.h],
+  tape: [232, 192],
+  clock: [214, 92],
+  calendar: [196, 198],
+  calculator: [118, 166],
+  notepad: [224, 168],
+  keycaps: [332, 152],
+  control: [258, 212],
   about: [262, 140],
   trash: [236, 150],
   alert: [252, 100],
@@ -34,10 +47,23 @@ const TITLES: Partial<Record<Kind, string>> = {
   contact: "Contact",
   message: "New Message",
   browser: "Voyager",
+  tape: "Tape Deck",
+  clock: "Alarm Clock",
+  calendar: "Calendar",
+  calculator: "Calculator",
+  notepad: "Note Pad",
+  keycaps: "Key Caps",
+  control: "Control Panel",
   about: "About This Portfolio",
   trash: "Trash",
   alert: "",
 };
+
+const ACCESSORIES: Kind[] = ["tape", "clock", "calendar", "calculator", "notepad", "keycaps", "control"];
+
+// Power: off, starting up, running, closing its windows, showing "safe to switch off", and
+// the picture collapsing as it switches off.
+type Phase = "off" | "boot" | "on" | "closing" | "safe" | "powering-off";
 
 const TRASH: FinderItem[] = [
   { id: "v1", label: "Portfolio v1", icon: "document" },
@@ -55,11 +81,12 @@ function initialIcons(m: Metrics): DeskIcon[] {
       { id: "contact", label: "Contact", x: 144, y },
       { id: "voyager", label: "Voyager", x: m.width - 30, y },
       { id: "trash", label: "Trash", x: m.width - 30, y: y - 58 },
+      { id: "tape", label: "Tape Deck", x: m.width - 88, y: y - 58 },
     ];
   }
   const x = m.width - (SCREEN_W - ICON_X);
   return ICONS.map((icon) => ({
-    id: icon.label.toLowerCase() as IconId,
+    id: icon.id,
     label: icon.label,
     x,
     y: icon.kind === "trash" ? Math.min(icon.y, m.height - 44) : icon.y,
@@ -68,9 +95,21 @@ function initialIcons(m: Metrics): DeskIcon[] {
 
 function welcomeWindow(m: Metrics): Win {
   const frame = m.compact
-    ? { x: 6, y: 30, w: m.width - 12, h: 250 }
+    ? { x: 6, y: 26, w: m.width - 12, h: 250 }
     : { x: WIN.x - m.ox, y: WIN.y, w: WIN.w, h: Math.min(WIN.h, m.height - WIN.y - 4) };
   return { id: "welcome", kind: "welcome", title: WIN.title, z: 1, ...frame };
+}
+
+function browserWindow(m: Metrics): Win {
+  const frame = m.compact
+    ? { x: 6, y: 50, w: m.width - 12, h: Math.max(180, Math.min(340, m.height - 186)) }
+    : { x: BROWSER_WIN.x - m.ox, y: BROWSER_WIN.y, w: BROWSER_WIN.w, h: Math.min(BROWSER_WIN.h, m.height - BROWSER_WIN.y - 4) };
+  return { id: "browser", kind: "browser", title: BROWSER_WIN.title, z: 2, ...frame };
+}
+
+// Voyager opens in front with the info window tucked behind it.
+function initialWindows(m: Metrics): Win[] {
+  return [welcomeWindow(m), browserWindow(m)];
 }
 
 function place(kind: Kind, m: Metrics, count: number): Rect {
@@ -79,6 +118,8 @@ function place(kind: Kind, m: Metrics, count: number): Rect {
   const step = (count % 5) * 12;
   if (kind === "alert") return { x: (m.width - w) / 2, y: Math.max(40, (m.height - h) / 2 - 20), w, h };
   // Phones: windows take the full width and the tall space above the icon row.
+  // Desk accessories keep their own small size, even on a phone.
+  if (m.compact && ACCESSORIES.includes(kind)) return { x: Math.round((m.width - w) / 2), y: 40, w, h };
   if (m.compact) return { x: 6, y: 28 + step / 2, w: m.width - 12, h: Math.min(380, m.height - 116) };
   // Cascade down from the top left, clear of the icon column on the right.
   return {
@@ -119,23 +160,36 @@ function ZoomRects({ from, to }: { from: Rect; to: Rect }) {
   );
 }
 
-export default function Desktop({ metrics: m, active, onShutDown }: { metrics: Metrics; active: boolean; onShutDown: () => void }) {
+type DesktopProps = {
+  metrics: Metrics;
+  active: boolean;
+  // Running, or switched off (after which the camera pulls back from the desk).
+  onPower: (state: "on" | "off") => void;
+};
+
+export default function Desktop({ metrics: m, active, onPower }: DesktopProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
-  const zTop = useRef(1);
+  const zTop = useRef(2);
   const reducedMotion = useRef(false);
 
-  const [windows, setWindows] = useState<Win[]>(() => [welcomeWindow(m)]);
+  const [windows, setWindows] = useState<Win[]>(() => initialWindows(m));
   const [icons, setIcons] = useState<DeskIcon[]>(() => initialIcons(m));
   const [iconsMoved, setIconsMoved] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState<IconId | null>(null);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [zoom, setZoom] = useState<{ key: number; from: Rect; to: Rect } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [alarm, setAlarm] = useState<Alarm>(DEFAULT_ALARM);
+  const [ringing, setRinging] = useState(false);
   const [trash, setTrash] = useState<FinderItem[]>(TRASH);
   const [time, setTime] = useState("");
   const [touch, setTouch] = useState(false);
   const [fineCursor, setFineCursor] = useState(false);
+  const [phase, setPhase] = useState<Phase>("off");
+  const [bootStage, setBootStage] = useState<BootStage>("icon");
+  const [saver, setSaver] = useState(false);
+  const settings = useSettings();
 
   useEffect(() => {
     reducedMotion.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -178,14 +232,22 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
   );
 
   const open = useCallback(
-    (kind: Kind, options: { project?: number; message?: string; title?: string; from?: HTMLElement | null } = {}) => {
+    (kind: Kind, options: { project?: number; message?: string; title?: string; from?: HTMLElement | null; under?: HTMLElement | null } = {}) => {
       const id = kind === "project" ? `project-${options.project}` : kind === "alert" ? `alert-${Date.now()}` : kind;
-      if (windows.some((w) => w.id === id)) {
+      // Opened from the menu bar: hang just below what was clicked, its right edge in line.
+      const anchor = toLocal(options.under ?? null);
+      const under = (w: number, h: number): Rect | null =>
+        anchor ? { x: Math.round(Math.max(4, Math.min(m.width - w - 4, anchor.x + anchor.w - w))), y: 22, w, h } : null;
+      const existing = windows.find((w) => w.id === id);
+      if (existing) {
+        const moved = under(existing.w, existing.h);
+        if (moved) setWindows((current) => current.map((w) => (w.id === id ? { ...w, x: moved.x, y: moved.y } : w)));
         focus(id);
         return;
       }
       zTop.current += 1;
-      const rect = place(kind, m, windows.length);
+      const placed = place(kind, m, windows.length);
+      const rect = under(placed.w, placed.h) ?? placed;
       const win: Win = {
         id,
         kind,
@@ -196,7 +258,7 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
         z: zTop.current,
         ...rect,
       };
-      const from = toLocal(options.from ?? null);
+      const from = toLocal(options.from ?? options.under ?? null);
       if (!from || reducedMotion.current) {
         setWindows((current) => [...current, win]);
         return;
@@ -219,6 +281,157 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
     else open(id, { from: element });
   };
 
+  // ------------------------------------------------------------ The alarm
+
+  // Remembered between visits.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("mac-alarm") ?? "null") as Alarm | null;
+      if (saved && typeof saved.hour === "number" && typeof saved.minute === "number") setAlarm({ ...saved, on: false });
+    } catch {
+      // Nothing saved, or storage is off.
+    }
+  }, []);
+
+  const changeAlarm = useCallback((next: Alarm) => {
+    setAlarm(next);
+    try {
+      localStorage.setItem("mac-alarm", JSON.stringify(next));
+    } catch {
+      // Storage is off: the alarm still works for this visit.
+    }
+  }, []);
+
+  // Ring once when the minute comes round: the beep, an alert, and the menu bar clock flashes.
+  const rang = useRef("");
+  useEffect(() => {
+    if (!alarm.on) return;
+    const timer = window.setInterval(() => {
+      const now = new Date();
+      if (now.getHours() !== alarm.hour || now.getMinutes() !== alarm.minute) return;
+      const key = `${now.toDateString()} ${alarm.hour}:${alarm.minute}`;
+      if (rang.current === key) return;
+      rang.current = key;
+      ringAlarm();
+      setRinging(true);
+      open("alert", { message: `It’s ${alarmTime(alarm)}. Your alarm is ringing.` });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [alarm, open]);
+
+  // ------------------------------------------------------------ Power
+
+  const timers = useRef<number[]>([]);
+  const later = useCallback((ms: number, fn: () => void) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  }, []);
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  const onPowerRef = useRef(onPower);
+  onPowerRef.current = onPower;
+
+  const reset = useCallback(() => {
+    zTop.current = 2;
+    setWindows(initialWindows(m));
+    setTrash(TRASH);
+    setIcons(initialIcons(m));
+    setIconsMoved(false);
+    setSelectedIcon(null);
+    setOpenMenu(null);
+  }, [m]);
+
+  // Start up: the grey screen with the computer icon, then "hello" writing itself out with
+  // a progress bar under it, then the desktop. After a restart it begins from a dark screen.
+  const boot = useCallback(
+    (fromDark: boolean) => {
+      reset();
+      setPhase("boot");
+      if (reducedMotion.current) {
+        setPhase("on");
+        onPowerRef.current("on");
+        return;
+      }
+      const start = fromDark ? 700 : 0;
+      setBootStage(fromDark ? "dark" : "icon");
+      later(start, () => setBootStage("icon"));
+      later(start + 800, () => setBootStage("hello"));
+      later(start + 800 + 2900, () => {
+        setPhase("on");
+        onPowerRef.current("on");
+      });
+    },
+    [reset, later],
+  );
+
+  // The machine starts off; arriving at the screen switches it on.
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  useEffect(() => {
+    if (active && phaseRef.current === "off") boot(false);
+  }, [active, boot]);
+
+  const powerOff = useCallback(() => {
+    if (phaseRef.current !== "safe") return;
+    setPhase("powering-off");
+    later(reducedMotion.current ? 0 : 520, () => {
+      setPhase("off");
+      reset();
+      onPowerRef.current("off");
+    });
+  }, [later, reset]);
+
+  // Shut Down and Restart: the windows close one by one, front first, then either the
+  // "safe to switch off" message or a fresh start.
+  const shutDown = (restart: boolean) => {
+    if (phase !== "on") return;
+    setPhase("closing");
+    setOpenMenu(null);
+    setSaver(false);
+    const order = [...windows].sort((a, b) => b.z - a.z).map((w) => w.id);
+    const step = reducedMotion.current ? 0 : 110;
+    order.forEach((id, i) => later(i * step, () => close(id)));
+    later(order.length * step + 200, () => {
+      if (restart) boot(true);
+      else {
+        setPhase("safe");
+        // Nobody switches it off by hand here, so it does it itself after a moment.
+        later(3200, powerOff);
+      }
+    });
+  };
+
+  // ------------------------------------------------------------ Screen saver
+
+  const lastActive = useRef(0);
+  const wake = useCallback(() => {
+    lastActive.current = Date.now();
+    setSaver(false);
+  }, []);
+  useEffect(() => {
+    lastActive.current = Date.now();
+    const bump = () => (lastActive.current = Date.now());
+    window.addEventListener("pointermove", bump, { passive: true });
+    window.addEventListener("pointerdown", bump, { passive: true });
+    window.addEventListener("keydown", bump);
+    window.addEventListener("wheel", bump, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", bump);
+      window.removeEventListener("pointerdown", bump);
+      window.removeEventListener("keydown", bump);
+      window.removeEventListener("wheel", bump);
+    };
+  }, []);
+  useEffect(() => {
+    if (!active || phase !== "on" || !settings.saver) return;
+    lastActive.current = Date.now();
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActive.current > settings.saver * 60000) setSaver(true);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [active, phase, settings.saver]);
+  useEffect(() => {
+    if (!active) setSaver(false);
+  }, [active]);
+
   // ------------------------------------------------------------ Menus
 
   const frontIsFinder = front?.kind === "work" || front?.kind === "trash";
@@ -235,7 +448,17 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
       name: "System",
       label: <span className="mac-diamond" />,
       x: 9,
-      items: [{ label: "About This Portfolio…", action: () => open("about") }],
+      items: [
+        { label: "About This Portfolio…", action: () => open("about") },
+        { divider: true },
+        { label: "Alarm Clock", action: () => open("clock") },
+        { label: "Calculator", action: () => open("calculator") },
+        { label: "Calendar", action: () => open("calendar") },
+        { label: "Control Panel", action: () => open("control") },
+        { label: "Key Caps", action: () => open("keycaps") },
+        { label: "Note Pad", action: () => open("notepad") },
+        { label: "Tape Deck", action: () => open("tape") },
+      ],
     },
     {
       id: "file",
@@ -284,17 +507,8 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
         },
         { label: "Empty Trash", action: () => setTrash([]), disabled: trash.length === 0 },
         { divider: true },
-        {
-          label: "Restart",
-          action: () => {
-            zTop.current = 1;
-            setWindows([welcomeWindow(m)]);
-            setTrash(TRASH);
-            setIcons(initialIcons(m));
-            setIconsMoved(false);
-          },
-        },
-        { label: "Shut Down", action: onShutDown },
+        { label: "Restart", action: () => shutDown(true) },
+        { label: "Shut Down", action: () => shutDown(false) },
       ],
     },
   ];
@@ -456,6 +670,48 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
             />
           </Window>
         );
+      case "clock":
+        return (
+          <Window key={win.id} {...common}>
+            <AlarmClockView alarm={alarm} onAlarm={changeAlarm} />
+          </Window>
+        );
+      case "calendar":
+        return (
+          <Window key={win.id} {...common}>
+            <CalendarView />
+          </Window>
+        );
+      case "calculator":
+        return (
+          <Window key={win.id} {...common}>
+            <CalculatorView focused={active && isFront} />
+          </Window>
+        );
+      case "notepad":
+        return (
+          <Window key={win.id} {...common}>
+            <NotePadView />
+          </Window>
+        );
+      case "keycaps":
+        return (
+          <Window key={win.id} {...common}>
+            <KeyCapsView focused={active && isFront} />
+          </Window>
+        );
+      case "control":
+        return (
+          <Window key={win.id} {...common}>
+            <ControlPanelView />
+          </Window>
+        );
+      case "tape":
+        return (
+          <Window key={win.id} {...common}>
+            <TapeDeckView />
+          </Window>
+        );
       case "about":
         return (
           <Window key={win.id} {...common}>
@@ -465,7 +721,13 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
       case "alert":
         return (
           <Window key={win.id} {...common}>
-            <AlertView message={win.message ?? ""} onOk={() => close(win.id)} />
+            <AlertView
+              message={win.message ?? ""}
+              onOk={() => {
+                close(win.id);
+                setRinging(false);
+              }}
+            />
           </Window>
         );
     }
@@ -475,10 +737,17 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
     <div
       ref={rootRef}
       className={`mac-os${m.compact ? " is-compact" : ""}${fineCursor && active ? " has-cursor" : ""}`}
-      style={{ ["--px" as string]: `${m.px}px`, backgroundPosition: `${-m.ox * m.px}px 0` }}
+      style={{
+        ["--px" as string]: `${m.px}px`,
+        backgroundImage: patternUrl(PATTERNS[settings.pattern].rows),
+        backgroundSize: `${8 * m.px}px ${8 * m.px}px`,
+        backgroundPosition: `${-m.ox * m.px}px 0`,
+      }}
       onPointerMove={onPointerMove}
       onPointerLeave={() => cursorRef.current && (cursorRef.current.style.opacity = "0")}
       onPointerDownCapture={(event) => {
+        // The mouse button's click, on every press.
+        if (event.isPrimary && event.button === 0) click();
         const isTouch = event.pointerType !== "mouse";
         if (isTouch !== touch) setTouch(isTouch);
         if (openMenu && !(event.target as HTMLElement).closest(".mac-menubar, .mac-menu")) setOpenMenu(null);
@@ -496,14 +765,27 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
             aria-expanded={openMenu === menu.id}
             className={`mac-menubar-item${openMenu === menu.id ? " is-open" : ""}`}
             style={{ left: u(menu.x - 5) }}
-            onPointerDown={() => setOpenMenu(openMenu === menu.id ? null : menu.id)}
+            onPointerDown={() => {
+              if (openMenu !== menu.id) click(0.7);
+              setOpenMenu(openMenu === menu.id ? null : menu.id);
+            }}
             onPointerEnter={() => openMenu && setOpenMenu(menu.id)}
             onKeyDown={(event) => event.key === "Enter" && setOpenMenu(openMenu === menu.id ? null : menu.id)}
           >
             {menu.label}
           </button>
         ))}
-        <span className="mac-menubar-clock">{time}</span>
+        <button
+          type="button"
+          className={`mac-menubar-clock${ringing ? " is-ringing" : ""}`}
+          aria-label={ringing ? "Alarm ringing. Open Alarm Clock" : "Open Alarm Clock"}
+          onClick={(event) => {
+            setRinging(false);
+            open("clock", { under: event.currentTarget });
+          }}
+        >
+          {time}
+        </button>
       </nav>
 
       {menus
@@ -518,9 +800,11 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
                   <button
                     type="button"
                     role="menuitem"
-                    disabled={item.disabled}
+                    aria-disabled={item.disabled || undefined}
                     className="mac-menu-item"
                     onClick={() => {
+                      // A greyed-out item can't be chosen: the system beeps instead.
+                      if (item.disabled) return beep();
                       setOpenMenu(null);
                       item.action?.();
                     }}
@@ -555,6 +839,8 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
               <TrashIcon selected={selected} full={trash.length > 0} className="mac-icon-art" />
             ) : icon.id === "voyager" ? (
               <GlobeIcon selected={selected} className="mac-icon-art" />
+            ) : icon.id === "tape" ? (
+              <CassetteIcon selected={selected} className="mac-icon-art" />
             ) : (
               <FolderIcon selected={selected} className="mac-icon-art" />
             )}
@@ -567,8 +853,15 @@ export default function Desktop({ metrics: m, active, onShutDown }: { metrics: M
 
       {zoom && <ZoomRects key={zoom.key} from={zoom.from} to={zoom.to} />}
 
+      {phase === "off" && <div className="mac-power is-dark" aria-hidden="true" />}
+      {phase === "boot" && <StartupScreen stage={bootStage} />}
+      {phase === "closing" && <div className="mac-power-block" aria-hidden="true" />}
+      {phase === "safe" && <SafeScreen onRestart={() => boot(true)} onOff={powerOff} />}
+      {phase === "powering-off" && <PowerOffScreen />}
+      {saver && <ScreenSaver width={m.width} height={m.height} still={reducedMotion.current} onWake={wake} />}
+
       <div ref={cursorRef} className="mac-cursor" aria-hidden="true">
-        {busy ? <WatchCursor /> : <ArrowCursor />}
+        {busy || phase === "closing" || (phase === "boot" && bootStage === "hello") ? <WatchCursor /> : <ArrowCursor />}
       </div>
     </div>
   );

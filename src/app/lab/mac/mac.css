@@ -2,8 +2,8 @@
 
 html:has(.mac-root),
 html:has(.mac-root) body {
-  background: #0e0d0c;
-  color-scheme: dark;
+  background: #f2e6cf;
+  color-scheme: light;
   /* The page doesn't scroll: gestures drive the camera, and pull-to-refresh stays out of it. */
   overflow: hidden;
   overscroll-behavior: none;
@@ -61,6 +61,83 @@ html[data-mac-live] nav[aria-label="Primary navigation"] {
 @keyframes mac-scroll {
   from { background-position: 0 100%; }
   to { background-position: 0 -100%; }
+}
+
+/* ------------------------------------------------------------------------------------------
+   Initial loading screen: reuses the cursive "hello" pen stroke on warm cream.
+   ------------------------------------------------------------------------------------------ */
+
+.mac-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background-color: #f2e6cf;
+  opacity: 1;
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s;
+}
+
+.mac-loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.mac-loader-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mac-loader.is-done .mac-loader-inner {
+  transform: translateY(-8px);
+}
+
+.mac-loader-hello .mac-hello {
+  width: min(210px, 52vw);
+  height: auto;
+}
+
+.mac-loader-hello .mac-hello path {
+  stroke: #1f1c18;
+  stroke-width: 5.5;
+  animation: mac-write 1.8s cubic-bezier(0.45, 0.05, 0.35, 1) 0.1s forwards;
+}
+
+.mac-loader-label {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(42, 38, 32, 0.65);
+}
+
+.mac-loader-track {
+  width: 140px;
+  height: 2px;
+  overflow: hidden;
+  background: rgba(42, 38, 32, 0.14);
+}
+
+.mac-loader-fill {
+  height: 100%;
+  background: #1f1c18;
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mac-loader,
+  .mac-loader-inner,
+  .mac-loader-fill {
+    transition: none;
+  }
+  .mac-loader-hello .mac-hello path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------
@@ -203,14 +280,14 @@ html[data-mac-live] nav[aria-label="Primary navigation"] {
   white-space: nowrap;
 }
 
-.mac-menu-item:not(:disabled):hover,
-.mac-menu-item:not(:disabled):focus-visible {
+.mac-menu-item:not([aria-disabled]):hover,
+.mac-menu-item:not([aria-disabled]):focus-visible {
   background: var(--ink) !important;
   color: var(--paper);
   outline: none;
 }
 
-.mac-menu-item:disabled {
+.mac-menu-item[aria-disabled] {
   color: var(--muted);
 }
 
@@ -813,6 +890,1011 @@ button.mac-btn:active {
   text-underline-offset: calc(var(--px) * 1.5);
 }
 
+/* Tape Deck: a cassette whose reels turn, a counter, and piano-key transport buttons. */
+
+.mac-deck {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: calc(var(--px) * 7);
+  padding: calc(var(--px) * 9) calc(var(--px) * 10) calc(var(--px) * 9);
+  user-select: none;
+}
+
+.mac-cassette {
+  position: relative;
+  flex: none;
+  height: calc(var(--px) * 108);
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: calc(var(--px) * 5);
+  /* The shell, in the desktop's grey dither. */
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2' shape-rendering='crispEdges'%3E%3Crect width='1' height='1' fill='%23141615'/%3E%3C/svg%3E");
+  background-size: calc(var(--px) * 2) calc(var(--px) * 2);
+  image-rendering: pixelated;
+}
+
+/* The trapezoid along the bottom edge, where the tape heads meet the tape. */
+.mac-cassette::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: calc(var(--px) * -1);
+  height: calc(var(--px) * 18);
+  border: calc(var(--px) * 1) solid var(--ink);
+  background: var(--paper);
+  clip-path: polygon(calc(var(--px) * 10) 0, calc(100% - var(--px) * 10) 0, 100% 100%, 0 100%);
+}
+
+.mac-cassette::before {
+  content: "";
+  position: absolute;
+  left: calc(22% + var(--px) * 10);
+  right: calc(22% + var(--px) * 10);
+  bottom: calc(var(--px) * 16);
+  z-index: 1;
+  height: calc(var(--px) * 1);
+  background: var(--ink);
+}
+
+.mac-cassette-label {
+  position: absolute;
+  left: calc(var(--px) * 8);
+  right: calc(var(--px) * 8);
+  top: calc(var(--px) * 6);
+  height: calc(var(--px) * 72);
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: calc(var(--px) * 2);
+  background: var(--paper);
+}
+
+.mac-cassette-label > span {
+  position: absolute;
+  top: calc(var(--px) * 4);
+  font-size: calc(var(--px) * 11);
+  line-height: calc(var(--px) * 13);
+}
+
+.mac-cassette-side {
+  left: calc(var(--px) * 6);
+  width: calc(var(--px) * 13);
+  text-align: center;
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.mac-cassette-title {
+  left: calc(var(--px) * 26);
+  right: calc(var(--px) * 6);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  /* Handwritten on a ruled label. */
+  padding-bottom: calc(var(--px) * 2);
+  border-bottom: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-cassette-window {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--px) * 28);
+  display: flex;
+  width: calc(var(--px) * 124);
+  height: calc(var(--px) * 40);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(var(--px) * 4);
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: calc(var(--px) * 20);
+  background: var(--paper);
+  transform: translateX(-50%);
+}
+
+.mac-reel {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--px) * 34);
+  height: calc(var(--px) * 34);
+  overflow: visible;
+}
+
+.mac-reel-pack {
+  fill: var(--ink);
+}
+
+.mac-reel-ring {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.mac-reel-hub rect {
+  fill: var(--ink);
+}
+
+.mac-reel-hub {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mac-reel-hub.is-spinning {
+  animation: mac-reel 0.9s steps(6) infinite;
+}
+
+@keyframes mac-reel {
+  to { transform: rotate(-360deg); }
+}
+
+/* The run of tape between the reels, seen through the window. */
+.mac-cassette-tape {
+  position: absolute;
+  left: calc(var(--px) * 21);
+  right: calc(var(--px) * 21);
+  bottom: calc(var(--px) * 3);
+  height: calc(var(--px) * 2);
+  background: var(--ink);
+}
+
+.mac-cassette-screw {
+  position: absolute;
+  bottom: calc(var(--px) * 6);
+  width: calc(var(--px) * 7);
+  height: calc(var(--px) * 7);
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(45deg, transparent calc(50% - var(--px) * 0.5), var(--ink) 0 calc(50% + var(--px) * 0.5), transparent 0) var(--paper);
+}
+
+.mac-cassette-screw.is-left { left: calc(var(--px) * 8); }
+.mac-cassette-screw.is-right { right: calc(var(--px) * 8); }
+
+.mac-deck-display {
+  display: flex;
+  flex: none;
+  gap: calc(var(--px) * 8);
+  justify-content: space-between;
+  padding: calc(var(--px) * 2) calc(var(--px) * 6);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: calc(var(--px) * 10);
+  line-height: calc(var(--px) * 13);
+  color: var(--paper);
+  background: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-deck-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.mac-deck-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+}
+
+/* Piano keys: they sit proud, and the one that's latched stays pressed down. */
+.mac-key {
+  display: grid !important;
+  width: calc(var(--px) * 26);
+  height: calc(var(--px) * 20);
+  place-items: center;
+  border: calc(var(--px) * 1) solid var(--ink) !important;
+  background: var(--paper) !important;
+  box-shadow: 0 calc(var(--px) * 2) 0 var(--ink);
+  transform: translateY(calc(var(--px) * -1));
+}
+
+.mac-key svg {
+  width: calc(var(--px) * 11);
+  height: calc(var(--px) * 9);
+  fill: currentColor;
+}
+
+.mac-key:active,
+.mac-key.is-down {
+  box-shadow: none;
+  transform: translateY(calc(var(--px) * 1));
+}
+
+.mac-key:active {
+  background: var(--ink) !important;
+  color: var(--paper);
+}
+
+.mac-deck-volume {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  margin-left: calc(var(--px) * 4);
+  font-size: calc(var(--px) * 10);
+}
+
+.mac-deck-volume input {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--px) * 12);
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% calc(var(--px) * 1) no-repeat;
+  cursor: inherit;
+}
+
+.mac-deck-volume input::-webkit-slider-thumb {
+  width: calc(var(--px) * 7);
+  height: calc(var(--px) * 12);
+  appearance: none;
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+}
+
+.mac-deck-volume input::-moz-range-thumb {
+  width: calc(var(--px) * 5);
+  height: calc(var(--px) * 10);
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+}
+
+/* Desk accessories: the Alarm Clock and the Calendar. */
+
+.mac-menubar-clock.is-ringing {
+  animation: mac-ring 1s steps(1) infinite;
+}
+
+@keyframes mac-ring {
+  50% { color: var(--paper); background: var(--ink); }
+}
+
+.mac-clock {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  user-select: none;
+}
+
+.mac-clock-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--px) * 6) calc(var(--px) * 8) calc(var(--px) * 5);
+  border-bottom: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-clock-time {
+  font-size: calc(var(--px) * 20);
+  line-height: calc(var(--px) * 24);
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-clock-date {
+  font-size: calc(var(--px) * 10);
+  line-height: calc(var(--px) * 12);
+}
+
+.mac-clock-alarm {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  padding: 0 calc(var(--px) * 8);
+  font-size: calc(var(--px) * 12);
+}
+
+.mac-clock-bell {
+  width: calc(var(--px) * 16);
+  height: calc(var(--px) * 16);
+  margin-right: calc(var(--px) * 3);
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.mac-stepper {
+  display: inline-flex;
+  height: calc(var(--px) * 16);
+  align-items: stretch;
+  border: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-stepper-value {
+  min-width: calc(var(--px) * 18);
+  padding: 0 calc(var(--px) * 3);
+  line-height: calc(var(--px) * 14);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-stepper:focus-visible .mac-stepper-value {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.mac-stepper-arrows {
+  display: flex;
+  flex-direction: column;
+  border-left: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-stepper-arrows button {
+  display: grid !important;
+  flex: 1;
+  width: calc(var(--px) * 11);
+  place-items: center;
+}
+
+.mac-stepper-arrows button + button {
+  border-top: calc(var(--px) * 1) solid var(--ink) !important;
+}
+
+.mac-stepper-arrows svg {
+  width: calc(var(--px) * 7);
+  height: calc(var(--px) * 4);
+  fill: currentColor;
+}
+
+.mac-stepper-arrows button:active {
+  color: var(--paper);
+  background: var(--ink) !important;
+}
+
+.mac-clock-colon {
+  margin: 0 calc(var(--px) * -1);
+}
+
+.mac-clock-ampm {
+  height: calc(var(--px) * 16);
+  padding: 0 calc(var(--px) * 4) !important;
+  line-height: calc(var(--px) * 14);
+  border: calc(var(--px) * 1) solid var(--ink) !important;
+}
+
+.mac-clock-ampm:active {
+  color: var(--paper);
+  background: var(--ink) !important;
+}
+
+.mac-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  margin-left: auto;
+}
+
+.mac-check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mac-check-box {
+  position: relative;
+  width: calc(var(--px) * 12);
+  height: calc(var(--px) * 12);
+  border: calc(var(--px) * 1) solid var(--ink);
+  background: var(--paper);
+}
+
+/* Checked: an X from corner to corner, as the old check boxes drew it. */
+.mac-check input:checked + .mac-check-box {
+  background:
+    linear-gradient(45deg, transparent calc(50% - var(--px) * 0.6), var(--ink) 0 calc(50% + var(--px) * 0.6), transparent 0),
+    linear-gradient(-45deg, transparent calc(50% - var(--px) * 0.6), var(--ink) 0 calc(50% + var(--px) * 0.6), transparent 0),
+    var(--paper);
+}
+
+.mac-check input:focus-visible + .mac-check-box {
+  outline: calc(var(--px) * 1) dotted var(--ink);
+  outline-offset: calc(var(--px) * 1);
+}
+
+.mac-cal {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: calc(var(--px) * 5) calc(var(--px) * 9) calc(var(--px) * 6);
+  user-select: none;
+}
+
+.mac-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(var(--px) * 20);
+}
+
+.mac-cal-title {
+  font-size: calc(var(--px) * 13);
+  line-height: calc(var(--px) * 16);
+  padding: 0 calc(var(--px) * 4) !important;
+}
+
+.mac-cal-title:active {
+  color: var(--paper);
+  background: var(--ink) !important;
+}
+
+.mac-cal-arrow {
+  display: grid !important;
+  width: calc(var(--px) * 16);
+  height: calc(var(--px) * 16);
+  place-items: center;
+}
+
+.mac-cal-arrow svg {
+  width: calc(var(--px) * 5);
+  height: calc(var(--px) * 9);
+  fill: currentColor;
+}
+
+.mac-cal-arrow:active {
+  color: var(--paper);
+  background: var(--ink) !important;
+}
+
+.mac-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: calc(var(--px) * 18);
+  margin-top: calc(var(--px) * 3);
+  font-size: calc(var(--px) * 11);
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-cal-weekday {
+  display: grid;
+  height: calc(var(--px) * 15);
+  place-items: center;
+  font-size: calc(var(--px) * 10);
+  border-bottom: calc(var(--px) * 1) solid var(--ink);
+  margin-bottom: calc(var(--px) * 2);
+}
+
+.mac-cal-day {
+  display: grid !important;
+  place-items: center;
+  margin: calc(var(--px) * 1) !important;
+}
+
+.mac-cal-day.is-outside {
+  color: var(--muted);
+}
+
+.mac-cal-day.is-picked {
+  outline: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-cal-day.is-today {
+  color: var(--paper);
+  background: var(--ink) !important;
+}
+
+.mac-cal-day.is-today.is-picked {
+  outline-offset: calc(var(--px) * 1);
+}
+
+.mac-cal-day:active {
+  color: var(--paper);
+  background: var(--ink) !important;
+}
+
+.mac-cal-foot {
+  margin-top: auto;
+  padding-top: calc(var(--px) * 4);
+  font-size: calc(var(--px) * 10);
+  line-height: calc(var(--px) * 12);
+  text-align: center;
+  border-top: calc(var(--px) * 1) solid var(--ink);
+}
+
+/* Power: starting up, shutting down, and the screen saver. Over the menu bar, under the cursor. */
+
+.mac-power {
+  position: absolute;
+  inset: 0;
+  z-index: 1050;
+  display: grid;
+  place-items: center;
+  background-color: #000;
+  background-size: calc(var(--px) * 8) calc(var(--px) * 8);
+  image-rendering: pixelated;
+}
+
+.mac-power.is-icon {
+  background-color: var(--paper);
+}
+
+.mac-power-block {
+  position: absolute;
+  inset: 0;
+  z-index: 1050;
+}
+
+.mac-boot-icon {
+  width: calc(var(--px) * 32);
+  height: calc(var(--px) * 32);
+}
+
+.mac-boot-icon .is-paper,
+.mac-safe .is-paper {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.mac-boot-icon .is-line,
+.mac-safe .is-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.mac-power.is-hello {
+  background-color: var(--paper);
+}
+
+.mac-boot-hello {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The pen: a steady hand, quicker on the joins, the stroke drawn as it goes. */
+.mac-hello {
+  width: calc(var(--px) * 228);
+  height: calc(var(--px) * 101);
+  overflow: visible;
+}
+
+.mac-hello path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: mac-write 1.9s cubic-bezier(0.45, 0.05, 0.35, 1) 0.15s forwards;
+}
+
+@keyframes mac-write {
+  to { stroke-dashoffset: 0; }
+}
+
+.mac-boot-bar {
+  display: block;
+  width: calc(var(--px) * 120);
+  height: calc(var(--px) * 8);
+  margin-top: calc(var(--px) * 18);
+  border: calc(var(--px) * 1) solid var(--ink);
+  opacity: 0;
+  animation: mac-appear 0s linear 1.95s forwards;
+}
+
+.mac-boot-bar span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  animation: mac-boot-fill 0.7s steps(7) 2s both;
+}
+
+@keyframes mac-appear {
+  to { opacity: 1; }
+}
+
+@keyframes mac-boot-fill {
+  from { transform: scaleX(0.05); }
+  to { transform: scaleX(1); }
+}
+
+.mac-safe {
+  display: grid;
+  max-width: calc(var(--px) * 270);
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: calc(var(--px) * 6) calc(var(--px) * 12);
+  padding: calc(var(--px) * 14) calc(var(--px) * 14) calc(var(--px) * 10);
+  color: var(--ink);
+  border: calc(var(--px) * 1) solid var(--ink);
+  background: var(--paper);
+  box-shadow: 0 0 0 calc(var(--px) * 2) var(--paper), 0 0 0 calc(var(--px) * 3) var(--ink);
+}
+
+.mac-safe svg {
+  width: calc(var(--px) * 32);
+  height: calc(var(--px) * 32);
+}
+
+.mac-safe p {
+  font-size: calc(var(--px) * 13);
+  line-height: calc(var(--px) * 16);
+}
+
+.mac-safe .mac-btn {
+  grid-column: 2;
+  justify-self: end;
+  margin: calc(var(--px) * 3);
+}
+
+.mac-crt {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--paper);
+  animation: mac-crt-off 0.5s ease-in both;
+}
+
+@keyframes mac-crt-off {
+  0% { width: 100%; height: 100%; opacity: 0.85; }
+  45% { width: 100%; height: calc(var(--px) * 2); opacity: 1; }
+  80% { width: calc(var(--px) * 4); height: calc(var(--px) * 2); opacity: 1; }
+  100% { width: 0; height: 0; opacity: 0; }
+}
+
+.mac-saver {
+  position: absolute;
+  inset: 0;
+  z-index: 1200;
+  background: #000;
+  cursor: none;
+}
+
+.mac-saver canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* Calculator */
+
+.mac-calc {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: calc(var(--px) * 6);
+  padding: calc(var(--px) * 7) calc(var(--px) * 8) calc(var(--px) * 8);
+  user-select: none;
+}
+
+.mac-calc-display {
+  display: block;
+  height: calc(var(--px) * 18);
+  overflow: hidden;
+  padding: 0 calc(var(--px) * 4);
+  font-size: calc(var(--px) * 13);
+  line-height: calc(var(--px) * 16);
+  text-align: right;
+  white-space: nowrap;
+  border: calc(var(--px) * 1) solid var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-calc-keys {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: calc(var(--px) * 3);
+}
+
+.mac-calc-key,
+.mac-keycap {
+  display: grid !important;
+  min-width: 0;
+  place-items: center;
+  border: calc(var(--px) * 1) solid var(--ink) !important;
+  background: var(--paper) !important;
+  box-shadow: calc(var(--px) * 1) calc(var(--px) * 1) 0 var(--ink);
+}
+
+.mac-calc-key {
+  font-size: calc(var(--px) * 12);
+}
+
+.mac-calc-key:active,
+.mac-calc-key.is-lit,
+.mac-keycap:active,
+.mac-keycap.is-down {
+  color: var(--paper);
+  background: var(--ink) !important;
+  box-shadow: none;
+  transform: translate(calc(var(--px) * 1), calc(var(--px) * 1));
+}
+
+/* Note Pad: a page with its number and a turned-down corner to go to the next. */
+
+.mac-note {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.mac-note-text {
+  flex: 1;
+  min-height: 0;
+  padding: calc(var(--px) * 6) calc(var(--px) * 8);
+  font: inherit;
+  font-size: calc(var(--px) * 12);
+  line-height: calc(var(--px) * 15);
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  outline: none;
+  resize: none;
+  user-select: text;
+  cursor: inherit;
+}
+
+.mac-note-text::placeholder {
+  color: var(--muted);
+}
+
+.mac-note-foot {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: calc(var(--px) * 4);
+  height: calc(var(--px) * 15);
+  padding-left: calc(var(--px) * 6);
+}
+
+.mac-note-turn {
+  display: grid !important;
+  width: calc(var(--px) * 12);
+  height: calc(var(--px) * 13);
+  place-items: center;
+}
+
+.mac-note-turn svg {
+  width: calc(var(--px) * 4);
+  height: calc(var(--px) * 7);
+  fill: currentColor;
+}
+
+.mac-note-turn:active {
+  color: var(--paper);
+  background: var(--ink) !important;
+}
+
+.mac-note-page {
+  font-size: calc(var(--px) * 10);
+  line-height: calc(var(--px) * 13);
+}
+
+.mac-note-corner {
+  margin-left: auto;
+  width: calc(var(--px) * 15);
+  height: calc(var(--px) * 15);
+}
+
+.mac-note-corner svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mac-note-under {
+  fill: var(--ink);
+}
+
+.mac-note-fold {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.mac-note-corner:active .mac-note-fold {
+  fill: var(--ink);
+}
+
+/* Key Caps */
+
+.mac-keycaps {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: calc(var(--px) * 6);
+  padding: calc(var(--px) * 7) calc(var(--px) * 8) calc(var(--px) * 9);
+  user-select: none;
+}
+
+.mac-keycaps-strip {
+  display: flex;
+  height: calc(var(--px) * 18);
+  align-items: center;
+  overflow: hidden;
+  padding: 0 calc(var(--px) * 4);
+  font-size: calc(var(--px) * 12);
+  white-space: pre;
+  border: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-keycaps-strip .mac-caret {
+  height: calc(var(--px) * 13);
+  margin-left: calc(var(--px) * 1);
+  width: calc(var(--px) * 1);
+}
+
+.mac-keycaps-board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(var(--px) * 3);
+}
+
+.mac-keycaps-row {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: calc(var(--px) * 3);
+}
+
+.mac-keycap {
+  flex-basis: 0;
+  font-size: calc(var(--px) * 10);
+}
+
+.mac-keycaps-row:last-child .mac-keycap {
+  flex: 0 0 52%;
+}
+
+/* Control Panel */
+
+.mac-cp {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 0 calc(var(--px) * 10);
+  user-select: none;
+}
+
+.mac-cp-row {
+  padding: calc(var(--px) * 6) 0;
+}
+
+.mac-cp-row + .mac-cp-row {
+  border-top: calc(var(--px) * 1) solid var(--ink);
+}
+
+.mac-cp-row.is-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--px) * 8);
+}
+
+.mac-cp-row h3 {
+  white-space: nowrap;
+  font-size: calc(var(--px) * 11);
+  line-height: calc(var(--px) * 14);
+}
+
+.mac-cp-row:not(.is-inline) h3 {
+  margin-bottom: calc(var(--px) * 5);
+}
+
+.mac-cp-patterns {
+  display: flex;
+  gap: calc(var(--px) * 10);
+}
+
+.mac-cp-preview {
+  flex: none;
+  width: calc(var(--px) * 56);
+  height: calc(var(--px) * 40);
+  border: calc(var(--px) * 1) solid var(--ink);
+  background-size: calc(var(--px) * 8) calc(var(--px) * 8);
+  image-rendering: pixelated;
+}
+
+.mac-cp-tiles {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(var(--px) * 4);
+}
+
+.mac-cp-tile {
+  height: calc(var(--px) * 18);
+  border: calc(var(--px) * 1) solid var(--ink) !important;
+  background-size: calc(var(--px) * 8) calc(var(--px) * 8) !important;
+  image-rendering: pixelated;
+}
+
+.mac-cp-tile.is-picked {
+  outline: calc(var(--px) * 1) solid var(--ink);
+  outline-offset: calc(var(--px) * 1);
+}
+
+.mac-cp-volume {
+  display: flex;
+  flex-direction: column;
+}
+
+.mac-cp-ticks {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 calc(var(--px) * 1);
+  font-size: calc(var(--px) * 9);
+  line-height: calc(var(--px) * 11);
+}
+
+.mac-range {
+  width: 100%;
+  height: calc(var(--px) * 12);
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% calc(var(--px) * 1) no-repeat;
+  cursor: inherit;
+}
+
+.mac-range::-webkit-slider-thumb {
+  width: calc(var(--px) * 7);
+  height: calc(var(--px) * 12);
+  appearance: none;
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+}
+
+.mac-range::-moz-range-thumb {
+  width: calc(var(--px) * 5);
+  height: calc(var(--px) * 10);
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+}
+
+.mac-cp-radios {
+  display: flex;
+  gap: calc(var(--px) * 7);
+  white-space: nowrap;
+}
+
+.mac-radio {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+}
+
+.mac-radio input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mac-radio-dot {
+  width: calc(var(--px) * 12);
+  height: calc(var(--px) * 12);
+  border: calc(var(--px) * 1) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.mac-radio input:checked + .mac-radio-dot {
+  background: radial-gradient(circle, var(--ink) 0 calc(var(--px) * 2.6), var(--paper) calc(var(--px) * 3));
+}
+
+.mac-radio input:focus-visible + .mac-radio-dot {
+  outline: calc(var(--px) * 1) dotted var(--ink);
+  outline-offset: calc(var(--px) * 1);
+}
+
 /* Leave a message: a small mail window, then the sent mail. */
 
 .mac-mail {
@@ -958,4 +2040,10 @@ dl.mac-mail-head dt {
   .mac-scroll-line { animation: none; background-position: 0 50%; }
   .mac-caret { animation: none; }
   .mac-browser-progress { animation: none; }
+  .mac-reel-hub.is-spinning { animation: none; }
+  .mac-boot-bar span { animation: none; }
+  .mac-hello path { animation: none; stroke-dashoffset: 0; }
+  .mac-boot-bar { animation: none; opacity: 1; }
+  .mac-crt { animation: none; opacity: 0; }
+  .mac-menubar-clock.is-ringing { animation: none; text-decoration: underline; }
 }

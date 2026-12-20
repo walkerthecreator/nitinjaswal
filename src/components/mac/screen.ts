@@ -1,9 +1,11 @@
-// What the computer's screen shows: a 512 x 342 one-bit desktop. Everything here is in
+// What the computer's screen shows: a 640 x 400 widescreen one-bit desktop. Everything here is in
 // screen pixels, and the same drawing feeds both the texture on the 3D screen and the
 // full-viewport canvas that takes over once the camera arrives, so the two line up.
 
-export const SCREEN_W = 512;
-export const SCREEN_H = 342;
+import { fillPattern, STARTUP_GREY } from "./os/patterns";
+
+export const SCREEN_W = 640;
+export const SCREEN_H = 400;
 
 export const INK = "#141615";
 export const PAPER = "#e9ece8";
@@ -11,11 +13,11 @@ const CRT = "#0a0b0b";
 
 // The texture: the desktop at 2x, centred in a dark CRT border that the bezel crops.
 export const TEXTURE_SCALE = 2;
-export const TEXTURE_W = 1152;
-export const TEXTURE_H = 864;
+export const TEXTURE_W = 1408;
+export const TEXTURE_H = 928;
 
 // World size of the visible desktop on the 3D screen, in metres.
-export const CONTENT_WORLD_W = 0.16;
+export const CONTENT_WORLD_W = 0.304;
 export const CONTENT_WORLD_H = (CONTENT_WORLD_W * SCREEN_H) / SCREEN_W;
 export const PLANE_W = (CONTENT_WORLD_W * TEXTURE_W) / (SCREEN_W * TEXTURE_SCALE);
 export const PLANE_H = (PLANE_W * TEXTURE_H) / TEXTURE_W;
@@ -46,16 +48,18 @@ export function menuPositions(measure: (value: string) => number) {
   });
 }
 
-export const WIN = { x: 62, y: 44, w: 352, h: 240, bar: 19, title: "Nitin Jaswal" };
+export const WIN = { x: 16, y: 32, w: 274, h: 232, bar: 19, title: "Nitin Jaswal" };
+export const BROWSER_WIN = { x: 170, y: 66, w: 386, h: 308, bar: 19, title: "Voyager" };
 
 export const ICONS = [
-  { label: "Work", y: 32, kind: "folder" },
-  { label: "Experience", y: 88, kind: "folder" },
-  { label: "Contact", y: 144, kind: "folder" },
-  { label: "Voyager", y: 200, kind: "globe" },
-  { label: "Trash", y: 280, kind: "trash" },
+  { id: "work", label: "Work", y: 28, kind: "folder" },
+  { id: "experience", label: "Experience", y: 90, kind: "folder" },
+  { id: "contact", label: "Contact", y: 152, kind: "folder" },
+  { id: "voyager", label: "Voyager", y: 214, kind: "globe" },
+  { id: "tape", label: "Tape Deck", y: 276, kind: "cassette" },
+  { id: "trash", label: "Trash", y: 344, kind: "trash" },
 ] as const;
-export const ICON_X = 466;
+export const ICON_X = 594;
 
 export const COPY = {
   name: "Nitin Jaswal",
@@ -64,7 +68,13 @@ export const COPY = {
   hint: "Double-click a folder",
 };
 
-export type ScreenState = { cursor: boolean; clock: string };
+export type ScreenState = {
+  cursor: boolean;
+  clock: string;
+  // Off (a dark tube), starting up (grey, with the start-up icon), or the desktop.
+  mode: "off" | "boot" | "desktop";
+  pattern: number[];
+};
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -124,6 +134,24 @@ function globe(ctx: Ctx, cx: number, y: number) {
   ctx.stroke();
 }
 
+function cassette(ctx: Ctx, cx: number, y: number) {
+  frame(ctx, cx - 13, y + 6, 27, 19);
+  frame(ctx, cx - 8, y + 10, 17, 7);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = INK;
+  for (const rx of [cx - 3.5, cx + 4.5]) {
+    ctx.beginPath();
+    ctx.arc(rx, y + 13.5, 1.5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(cx - 6.5, y + 25);
+  ctx.lineTo(cx - 4.5, y + 21.5);
+  ctx.lineTo(cx + 5.5, y + 21.5);
+  ctx.lineTo(cx + 7.5, y + 25);
+  ctx.stroke();
+}
+
 function trash(ctx: Ctx, cx: number, y: number) {
   frame(ctx, cx - 3, y, 6, 3);
   frame(ctx, cx - 11, y + 2, 22, 4);
@@ -131,13 +159,15 @@ function trash(ctx: Ctx, cx: number, y: number) {
   for (const dx of [-4, 0, 4]) rect(ctx, cx + dx, y + 9, 1, 13, INK);
 }
 
-function desktopPattern(ctx: Ctx) {
-  // A light 4 x 4 dot pattern: two ink pixels per tile, on the diagonal.
-  rect(ctx, 0, 0, SCREEN_W, SCREEN_H, PAPER);
-  ctx.fillStyle = INK;
-  for (let y = 0; y < SCREEN_H; y += 2) {
-    for (let x = (y / 2) % 2 === 0 ? 0 : 2; x < SCREEN_W; x += 4) ctx.fillRect(x, y, 1, 1);
-  }
+// The start-up icon, as drawn on the live screen (power.tsx): a small computer with a star.
+function startupIcon(ctx: Ctx, x: number, y: number) {
+  frame(ctx, x + 7, y + 2, 18, 23);
+  frame(ctx, x + 10, y + 5, 12, 11);
+  rect(ctx, x + 16, y + 7, 1, 7, INK);
+  rect(ctx, x + 13, y + 10, 7, 1, INK);
+  rect(ctx, x + 15, y + 9, 3, 3, INK);
+  rect(ctx, x + 17, y + 19, 5, 1, INK);
+  frame(ctx, x + 8, y + 24, 16, 4);
 }
 
 function menuBar(ctx: Ctx, state: ScreenState) {
@@ -154,20 +184,22 @@ function menuBar(ctx: Ctx, state: ScreenState) {
   text(ctx, state.clock, SCREEN_W - 12, 2, MENU.size, 16, "right");
 }
 
-function welcomeWindow(ctx: Ctx, state: ScreenState) {
+function welcomeWindow(ctx: Ctx, state: ScreenState, active = false) {
   const measure = measurer(MENU.size, ctx);
   const { x, y, w, h, bar } = WIN;
-  rect(ctx, x + 2, y + 2, w, h, INK); // hard drop shadow
+  if (active) rect(ctx, x + 2, y + 2, w, h, INK); // hard drop shadow
   frame(ctx, x, y, w, h);
   rect(ctx, x, y + bar, w, 1, INK);
 
-  // Striped title bar with the title on a plain plate, and a close box on the left.
-  for (let i = 0; i < 6; i++) rect(ctx, x + 2, y + 4 + i * 2, w - 4, 1, INK);
+  // Striped title bar when active, plain when behind Voyager.
+  if (active) for (let i = 0; i < 6; i++) rect(ctx, x + 2, y + 4 + i * 2, w - 4, 1, INK);
   const titleW = Math.ceil(measure(WIN.title)) + 14;
   rect(ctx, Math.round(x + w / 2 - titleW / 2), y + 2, titleW, bar - 3, PAPER);
   text(ctx, WIN.title, x + w / 2, y + 2, MENU.size, 16, "center");
-  rect(ctx, x + 7, y + 3, 15, 13, PAPER);
-  frame(ctx, x + 9, y + 4, 11, 11);
+  if (active) {
+    rect(ctx, x + 7, y + 3, 15, 13, PAPER);
+    frame(ctx, x + 9, y + 4, 11, 11);
+  }
 
   text(ctx, COPY.name, x + 22, y + 40, 30, 32);
   text(ctx, COPY.role, x + 23, y + 82, 14, 16);
@@ -179,10 +211,36 @@ function welcomeWindow(ctx: Ctx, state: ScreenState) {
   if (state.cursor) rect(ctx, Math.round(x + 27 + hintW), y + h - 29, 6, 12, INK);
 }
 
+function browserWindow(ctx: Ctx) {
+  const measure = measurer(MENU.size, ctx);
+  const { x, y, w, h, bar } = BROWSER_WIN;
+  rect(ctx, x + 2, y + 2, w, h, INK); // hard drop shadow
+  frame(ctx, x, y, w, h);
+  rect(ctx, x, y + bar, w, 1, INK);
+
+  for (let i = 0; i < 6; i++) rect(ctx, x + 2, y + 4 + i * 2, w - 4, 1, INK);
+  const titleW = Math.ceil(measure(BROWSER_WIN.title)) + 14;
+  rect(ctx, Math.round(x + w / 2 - titleW / 2), y + 2, titleW, bar - 3, PAPER);
+  text(ctx, BROWSER_WIN.title, x + w / 2, y + 2, MENU.size, 16, "center");
+  rect(ctx, x + 7, y + 3, 15, 13, PAPER);
+  frame(ctx, x + 9, y + 4, 11, 11);
+  rect(ctx, x + w - 22, y + 3, 15, 13, PAPER);
+  frame(ctx, x + w - 20, y + 4, 11, 11);
+
+  // Toolbar divider, URL box, viewport and status bar.
+  const barY = y + bar + 25;
+  rect(ctx, x, barY, w, 1, INK);
+  frame(ctx, x + 84, y + bar + 5, w - 92, 15);
+  text(ctx, "http://nitinjaswal.space/space", x + 90, y + bar + 5, 10, 15);
+  rect(ctx, x, y + h - 18, w, 1, INK);
+  text(ctx, "Connecting to nitinjaswal.space…", x + w / 2, y + h / 2, 11, 14, "center");
+}
+
 function icons(ctx: Ctx) {
   for (const icon of ICONS) {
     if (icon.kind === "trash") trash(ctx, ICON_X, icon.y);
     else if (icon.kind === "globe") globe(ctx, ICON_X, icon.y);
+    else if (icon.kind === "cassette") cassette(ctx, ICON_X, icon.y);
     else folder(ctx, ICON_X, icon.y);
     label(ctx, icon.label, ICON_X, icon.y + 29);
   }
@@ -203,9 +261,15 @@ function threshold(ctx: Ctx, x: number, y: number, w: number, h: number) {
 
 function drawDesktop(ctx: Ctx, state: ScreenState) {
   ctx.imageSmoothingEnabled = false;
-  desktopPattern(ctx);
+  if (state.mode === "boot") {
+    fillPattern(ctx, STARTUP_GREY, SCREEN_W, SCREEN_H, INK, PAPER);
+    startupIcon(ctx, SCREEN_W / 2 - 16, SCREEN_H / 2 - 16);
+    return;
+  }
+  fillPattern(ctx, state.pattern, SCREEN_W, SCREEN_H, INK, PAPER);
   icons(ctx);
-  welcomeWindow(ctx, state);
+  welcomeWindow(ctx, state, false);
+  browserWindow(ctx);
   menuBar(ctx, state);
 }
 
@@ -218,6 +282,16 @@ export function paintTexture(canvas: HTMLCanvasElement, state: ScreenState) {
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   rect(ctx, 0, 0, TEXTURE_W, TEXTURE_H, CRT);
+  if (state.mode === "off") {
+    // A switched-off tube in a sunny room: soft grey-green glass, lighter in the middle.
+    const glass = ctx.createRadialGradient(TEXTURE_W / 2, TEXTURE_H / 2, 0, TEXTURE_W / 2, TEXTURE_H / 2, TEXTURE_W * 0.6);
+    glass.addColorStop(0, "#8f9c97");
+    glass.addColorStop(0.7, "#6f7b77");
+    glass.addColorStop(1, "#4c5653");
+    ctx.fillStyle = glass;
+    ctx.fillRect(0, 0, TEXTURE_W, TEXTURE_H);
+    return;
+  }
   ctx.setTransform(TEXTURE_SCALE, 0, 0, TEXTURE_SCALE, padX, padY);
   drawDesktop(ctx, state);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

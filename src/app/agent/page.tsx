@@ -7,9 +7,9 @@ export const metadata: Metadata = {
   description:
     "A structured, text-first version of Nitin Jaswal's portfolio for AI agents and low-bandwidth clients.",
   alternates: {
-    canonical: "https://nitinjaswal.me/agent",
+    canonical: "https://nitinjaswal.space/agent",
     types: {
-      "text/plain": "https://nitinjaswal.me/llms.txt",
+      "text/plain": "https://nitinjaswal.space/llms.txt",
     },
   },
 };
@@ -59,7 +59,7 @@ export default function AgentPage() {
     name: profile.name,
     jobTitle: profile.role,
     description: profile.summary,
-    url: "https://nitinjaswal.me",
+    url: "https://nitinjaswal.space",
     sameAs: [profile.links.github, profile.links.x],
     knowsAbout: skills.map((skill) => skill.title),
   };

@@ -210,13 +210,33 @@ export function buildMouse(bodyMaterial: THREE.Material, seamMaterial: THREE.Mat
   return group;
 }
 
-export function buildMousePad(material: THREE.Material) {
+export function buildDeskMat(material: THREE.Material, stitchMaterial?: THREE.Material) {
+  const group = new THREE.Group();
+  const w = 0.62;
+  const d = 0.27;
+  const r = 0.016;
   const shape = new THREE.Shape();
-  roundedRectPath(shape, 0.21, 0.18, 0.016, 0, 0);
-  const pad = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.003, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2 }), material);
+  roundedRectPath(shape, w, d, r, 0, 0);
+  const pad = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(shape, { depth: 0.0024, bevelEnabled: true, bevelThickness: 0.0007, bevelSize: 0.0007, bevelSegments: 2 }),
+    material,
+  );
   pad.rotation.x = -Math.PI / 2;
-  pad.position.y = 0.0008;
-  return pad;
+  pad.position.y = 0.0007;
+  group.add(pad);
+
+  // Subtle stitched edge trim along the top perimeter for an authentic cloth desk mat look.
+  if (stitchMaterial) {
+    const inset = 0.006;
+    const stitchShape = new THREE.Shape();
+    roundedRectPath(stitchShape, w - inset * 2, d - inset * 2, r - inset * 0.5, 0, 0);
+    const pts = stitchShape.getSpacedPoints(160).map((p) => new THREE.Vector3(p.x, 0.0039, -p.y));
+    const curve = new THREE.CatmullRomCurve3(pts, true);
+    const trim = new THREE.Mesh(new THREE.TubeGeometry(curve, 180, 0.0007, 6, true), stitchMaterial);
+    trim.userData.noShadow = true;
+    group.add(trim);
+  }
+  return group;
 }
 
 export function buildFloppy() {

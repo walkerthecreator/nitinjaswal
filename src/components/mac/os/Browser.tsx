@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 // floating nav, give it one-bit scroll bars and keep the desktop's pixel cursor alive over it.
 
 export const HOME = "/space";
-const HOST = "nitinjaswal.me";
+const HOST = "nitinjaswal.space";
 // The page is laid out at least this wide, then scaled down to fit: a whole page in
 // miniature, rather than a zoomed-in corner of one. On a phone the window is too narrow for
 // a shrunken desktop layout to be readable, so there the page gets its own phone layout.
@@ -229,9 +229,12 @@ export default function Browser({ live, hideCursor, onFocus, onBusy, onCursor }:
 
       <div className="mac-browser-status">
         <span>{loading ? "Loading…" : "Document: Done."}</span>
-        <a href={path} target="_blank" rel="noopener noreferrer">
-          Open in new tab
-        </a>
+        {/* On the live site these pages only open in here: a new tab would land on the Mac again. */}
+        {process.env.NODE_ENV !== "production" && (
+          <a href={path} target="_blank" rel="noopener noreferrer">
+            Open in new tab
+          </a>
+        )}
       </div>
     </div>
   );
