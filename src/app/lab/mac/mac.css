@@ -16,6 +16,8 @@ html:has(.mac-root) body {
   /* Lucida Grande ships with macOS; Lucida Sans Unicode is its twin on Windows. */
   --mac-system: "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", Geneva, Verdana, sans-serif;
   font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 html[data-mac-live] nav[aria-label="Primary navigation"] {
@@ -280,11 +282,19 @@ html[data-mac-live] nav[aria-label="Primary navigation"] {
   white-space: nowrap;
 }
 
-.mac-menu-item:not([aria-disabled]):hover,
+.mac-menu-item:not([aria-disabled]):active,
 .mac-menu-item:not([aria-disabled]):focus-visible {
   background: var(--ink) !important;
   color: var(--paper);
   outline: none;
+}
+
+/* Touch screens keep :hover on whatever was tapped last, so only real pointers get it. */
+@media (hover: hover) and (pointer: fine) {
+  .mac-menu-item:not([aria-disabled]):hover {
+    background: var(--ink) !important;
+    color: var(--paper);
+  }
 }
 
 .mac-menu-item[aria-disabled] {
@@ -531,13 +541,48 @@ html[data-mac-live] nav[aria-label="Primary navigation"] {
   line-height: calc(var(--px) * 12);
 }
 
-.mac-os.is-compact .mac-welcome-hint {
-  position: static;
-  margin-top: calc(var(--px) * 14);
+/* Phones: tighter, so the whole window fits above the icons. */
+.mac-os.is-compact .mac-welcome {
+  padding: calc(var(--px) * 10) calc(var(--px) * 12) 0;
 }
 
-.mac-os.is-compact .mac-menubar-clock {
+.mac-os.is-compact .mac-welcome-role {
+  margin-top: calc(var(--px) * 3);
+}
+
+.mac-os.is-compact .mac-welcome-copy {
+  margin-top: calc(var(--px) * 9);
+}
+
+.mac-os.is-compact .mac-welcome-hint {
+  position: static;
+  margin-top: calc(var(--px) * 9);
+}
+
+.mac-os.is-compact:not(.is-wide) .mac-menubar-clock {
   display: none;
+}
+
+/* Fingers: taller menu rows, and title bar boxes that can be hit from outside their edges. */
+.mac-os.is-compact .mac-menu-item {
+  height: calc(var(--px) * 24);
+}
+
+.mac-os.is-compact.is-wide .mac-menu-item {
+  height: calc(var(--px) * 20);
+}
+
+.mac-os.is-compact .mac-win-close::before,
+.mac-os.is-compact .mac-win-zoom::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--px) * -5) calc(var(--px) * -9);
+}
+
+/* iOS zooms the page into any field with type under 16px. */
+.mac-os.is-compact input,
+.mac-os.is-compact textarea {
+  font-size: max(16px, calc(var(--px) * 12));
 }
 
 .mac-caret {
