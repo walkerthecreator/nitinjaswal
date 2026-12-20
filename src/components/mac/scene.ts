@@ -9,6 +9,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { isCompact } from "./os/metrics";
 import { CONTENT_WORLD_H, CONTENT_WORLD_W, PLANE_W, SCREEN_H, SCREEN_W } from "./screen";
 import { buildComputer, BULGE, OPEN_Y, REAR_Z, SCREEN_Z } from "./three/computer";
 import { buildDeskMat, buildFloppy, buildKeyboard, buildMouse, cable, coiledCord } from "./three/peripherals";
@@ -410,9 +411,9 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const byHeight = CONTENT_WORLD_H / 2 / tanHalf;
     const byWidth = CONTENT_WORLD_W / 2 / (tanHalf * aspect);
-    // Landscape: the camera stops with the screen filling most of the view and a band of
-    // the case still around it. Portrait: the screen fits the width, framed by the CRT.
-    if (aspect >= 1) {
+    // The camera stops with the screen filling most of the view and a band of the case still
+    // around it. Phones: the screen just fits the view, and the desktop takes over from there.
+    if (!isCompact(width, height)) {
       // About 82% of the height, rounded down to a whole number of device pixels per screen
       // pixel so the desktop's bitmap type stays crisp.
       const dpr = window.devicePixelRatio || 1;
@@ -430,8 +431,11 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
     endCamera.position.copy(endLook).setZ(endLook.z + endDistance);
     endCamera.lookAt(endLook);
     endCamera.updateMatrixWorld();
-    // Portrait screens step back so the wide CRT, desk props, keyboard and mouse still fit across.
-    startDistance = 1.54 * Math.max(1, 1.08 / aspect);
+    // Portrait screens step back just far enough for the computer, keyboard and mouse to fill
+    // the width, and look a little higher so the floor under the desk stays out of the shot.
+    const portrait = aspect < 1;
+    startDistance = 1.54 * Math.max(1, (portrait ? 0.7 : 1.08) / aspect);
+    startLook.set(0.04, portrait ? 0.19 : 0.16, -0.01);
     fog.near = startDistance + 1.5;
     fog.far = startDistance + 9;
   };

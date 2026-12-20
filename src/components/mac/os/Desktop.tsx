@@ -70,19 +70,34 @@ const TRASH: FinderItem[] = [
   { id: "v2", label: "Portfolio v2", icon: "document" },
 ];
 
-// Desktop icons, in the same places as on the 3D screen: a column on the right in landscape,
-// a row along the bottom on phones.
+// A phone on its side: compact, but with room for the icons beside the windows.
+const isWide = (m: Metrics) => m.compact && m.width > m.height;
+
+// Phones: icons sit in an even grid, three across along the bottom in portrait, two across
+// down the right on its side. The space they leave is where windows open.
+const ICON_ROW = 54;
+const ICON_COL = 64;
+
+function workArea(m: Metrics): Rect {
+  if (isWide(m)) return { x: 6, y: 26, w: m.width - ICON_COL * 2 - 14, h: m.height - 32 };
+  return { x: 6, y: 26, w: m.width - 12, h: m.height - ICON_ROW * 2 - 34 };
+}
+
+// Desktop icons, in the same places as on the 3D screen: a column on the right.
 function initialIcons(m: Metrics): DeskIcon[] {
   if (m.compact) {
-    const y = m.height - 70;
-    return [
-      { id: "work", label: "Work", x: 28, y },
-      { id: "experience", label: "Experience", x: 86, y },
-      { id: "contact", label: "Contact", x: 144, y },
-      { id: "voyager", label: "Voyager", x: m.width - 30, y },
-      { id: "trash", label: "Trash", x: m.width - 30, y: y - 58 },
-      { id: "tape", label: "Tape Deck", x: m.width - 88, y: y - 58 },
-    ];
+    const wide = isWide(m);
+    const across = wide ? 2 : 3;
+    const col = wide ? ICON_COL : m.width / 3;
+    const row = wide ? Math.min(66, (m.height - 28) / 3) : ICON_ROW;
+    const left = wide ? m.width - ICON_COL * 2 - 2 : 0;
+    const top = wide ? 30 : m.height - ICON_ROW * 2;
+    return ICONS.map((icon, i) => ({
+      id: icon.id,
+      label: icon.label,
+      x: Math.round(left + col * ((i % across) + 0.5)),
+      y: Math.round(top + row * Math.floor(i / across)),
+    }));
   }
   const x = m.width - (SCREEN_W - ICON_X);
   return ICONS.map((icon) => ({
@@ -94,15 +109,21 @@ function initialIcons(m: Metrics): DeskIcon[] {
 }
 
 function welcomeWindow(m: Metrics): Win {
+  const area = workArea(m);
   const frame = m.compact
-    ? { x: 6, y: 26, w: m.width - 12, h: 250 }
+    ? { x: area.x, y: area.y, w: Math.min(area.w - 8, 250), h: Math.min(area.h - 8, 178) }
     : { x: WIN.x - m.ox, y: WIN.y, w: WIN.w, h: Math.min(WIN.h, m.height - WIN.y - 4) };
   return { id: "welcome", kind: "welcome", title: WIN.title, z: 1, ...frame };
 }
 
 function browserWindow(m: Metrics): Win {
+  // Phones: low enough (or, on its side, far enough right) to leave the name and role showing
+  // on the info window behind.
+  const area = workArea(m);
+  const dx = isWide(m) ? Math.max(8, Math.min(200, area.w - 210)) : 8;
+  const dy = isWide(m) ? 10 : 84;
   const frame = m.compact
-    ? { x: 6, y: 50, w: m.width - 12, h: Math.max(180, Math.min(340, m.height - 186)) }
+    ? { x: area.x + dx, y: area.y + dy, w: area.w - dx, h: area.h - dy }
     : { x: BROWSER_WIN.x - m.ox, y: BROWSER_WIN.y, w: BROWSER_WIN.w, h: Math.min(BROWSER_WIN.h, m.height - BROWSER_WIN.y - 4) };
   return { id: "browser", kind: "browser", title: BROWSER_WIN.title, z: 2, ...frame };
 }
@@ -117,10 +138,13 @@ function place(kind: Kind, m: Metrics, count: number): Rect {
   const h = Math.min(SIZE[kind][1], m.height - 34);
   const step = (count % 5) * 12;
   if (kind === "alert") return { x: (m.width - w) / 2, y: Math.max(40, (m.height - h) / 2 - 20), w, h };
-  // Phones: windows take the full width and the tall space above the icon row.
-  // Desk accessories keep their own small size, even on a phone.
-  if (m.compact && ACCESSORIES.includes(kind)) return { x: Math.round((m.width - w) / 2), y: 40, w, h };
-  if (m.compact) return { x: 6, y: 28 + step / 2, w: m.width - 12, h: Math.min(380, m.height - 116) };
+  // Phones: windows fill the space the icons leave. Desk accessories keep their own small
+  // size, even on a phone.
+  if (m.compact) {
+    const area = workArea(m);
+    if (!ACCESSORIES.includes(kind)) return area;
+    return { x: Math.max(4, Math.round(area.x + (area.w - w) / 2)), y: area.y, w, h };
+  }
   // Cascade down from the top left, clear of the icon column on the right.
   return {
     x: Math.max(4, Math.min(m.width - w - 70, 20 + step * 1.6)),
@@ -128,6 +152,12 @@ function place(kind: Kind, m: Metrics, count: number): Rect {
     w,
     h,
   };
+}
+
+// Where a window belongs on this screen, from scratch.
+function frameFor(kind: Kind, m: Metrics): Rect {
+  const { x, y, w, h } = kind === "welcome" ? welcomeWindow(m) : kind === "browser" ? browserWindow(m) : place(kind, m, 0);
+  return { x, y, w, h };
 }
 
 function clock() {
@@ -200,8 +230,18 @@ export default function Desktop({ metrics: m, active, onPower }: DesktopProps) {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Keep the layout in step with the viewport.
+  // Keep the layout in step with the viewport. Turning a phone changes the desktop's shape
+  // completely, so there everything is laid out again.
+  const laidOut = useRef(m);
   useEffect(() => {
+    const was = laidOut.current;
+    laidOut.current = m;
+    if (was.compact !== m.compact || (m.compact && was.width !== m.width)) {
+      setIcons(initialIcons(m));
+      setIconsMoved(false);
+      setWindows((current) => current.map((win) => ({ ...win, restore: undefined, ...frameFor(win.kind, m) })));
+      return;
+    }
     if (!iconsMoved) setIcons(initialIcons(m));
     setWindows((current) => current.map((win) => ({ ...win, x: Math.min(win.x, m.width - 40), y: Math.min(win.y, m.height - 20) })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -736,7 +776,7 @@ export default function Desktop({ metrics: m, active, onPower }: DesktopProps) {
   return (
     <div
       ref={rootRef}
-      className={`mac-os${m.compact ? " is-compact" : ""}${fineCursor && active ? " has-cursor" : ""}`}
+      className={`mac-os${m.compact ? " is-compact" : ""}${isWide(m) ? " is-wide" : ""}${fineCursor && active ? " has-cursor" : ""}`}
       style={{
         ["--px" as string]: `${m.px}px`,
         backgroundImage: patternUrl(PATTERNS[settings.pattern].rows),
@@ -791,7 +831,13 @@ export default function Desktop({ metrics: m, active, onPower }: DesktopProps) {
       {menus
         .filter((menu) => menu.id === openMenu)
         .map((menu) => (
-          <ul key={menu.id} className="mac-menu" role="menu" style={{ left: u(menu.x - 5) }}>
+          <ul
+            key={menu.id}
+            className="mac-menu"
+            role="menu"
+            // On a narrow screen the last menus would run off the right: hang those from the edge.
+            style={menu.x + 165 > m.width ? { right: u(3) } : { left: u(menu.x - 5) }}
+          >
             {menu.items.map((item, i) =>
               "divider" in item ? (
                 <li key={i} className="mac-menu-divider" role="separator" />

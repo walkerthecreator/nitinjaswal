@@ -5,7 +5,7 @@ import { profile } from "@/data/portfolio";
 import { createMacScene } from "./scene";
 import { paintTexture, SCREEN_H, SCREEN_W, TEXTURE_H, TEXTURE_W, type ScreenState } from "./screen";
 import Desktop from "./os/Desktop";
-import { desktopMetrics, type Metrics } from "./os/metrics";
+import { desktopMetrics, isCompact, type Metrics } from "./os/metrics";
 import { PATTERNS } from "./os/patterns";
 import { Hello } from "./os/power";
 import { getSettings, subscribeSettings } from "./os/system";
@@ -77,28 +77,37 @@ export default function MacExperience() {
       window.clearTimeout(safetyTimer);
       setLoadDone(true);
       setHideLoader(true);
-      setMetrics(desktopMetrics(window.innerWidth, window.innerHeight));
+      setMetrics(desktopMetrics(section.clientWidth, section.clientHeight));
       desktop.style.opacity = "1";
       desktop.style.pointerEvents = "auto";
       setActive(true);
       return;
     }
 
-    // Landscape: the desktop lives on the screen itself. Portrait phones: the screen is too
-    // small to use, so the desktop takes over the whole viewport instead.
+    // The desktop lives on the screen itself, except on phones: there the screen is too small
+    // to use, so the desktop takes over the whole viewport, inside the notch and home bar.
     let onGlass = false;
     let rest = { x: 0, y: 0, w: 1, h: 1 };
     let settled = false;
 
     const resize = () => {
-      const width = window.innerWidth;
-      const height = window.innerHeight;
+      const width = section.clientWidth;
+      const height = section.clientHeight;
       scene.resize(width, height);
       settled = false;
-      onGlass = width >= height;
+      onGlass = !isCompact(width, height);
       if (!onGlass) {
-        Object.assign(desktop.style, { left: "0px", top: "0px", width: "100%", height: "100%", transform: "", borderRadius: "" });
-        setMetrics(desktopMetrics(width, height));
+        Object.assign(desktop.style, {
+          left: "env(safe-area-inset-left, 0px)",
+          top: "env(safe-area-inset-top, 0px)",
+          right: "env(safe-area-inset-right, 0px)",
+          bottom: "env(safe-area-inset-bottom, 0px)",
+          width: "auto",
+          height: "auto",
+          transform: "",
+          borderRadius: "",
+        });
+        setMetrics(desktopMetrics(desktop.offsetWidth, desktop.offsetHeight));
         return;
       }
       // Bitmap fonts and pixel art only stay crisp at a whole number of device pixels per
@@ -335,7 +344,7 @@ export default function MacExperience() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="relative h-[100svh] overflow-hidden">
+    <section ref={sectionRef} className="relative h-[100dvh] overflow-hidden">
       <div className="absolute inset-0">
         <h1 className="sr-only">{profile.name}</h1>
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full cursor-pointer" />
