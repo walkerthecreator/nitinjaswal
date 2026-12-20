@@ -5,9 +5,17 @@ import { Moon, Sun } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
+const modes = [
+  { href: "/", label: "Human" },
+  { href: "/agent", label: "Agent" },
+  { href: "/space", label: "Space" },
+];
+
 export default function Nav() {
   const pathname = usePathname();
   const isAgentMode = pathname === "/agent";
+  // The space route is always dark, so the nav follows it and the theme toggle has nothing to do.
+  const isSpaceMode = pathname === "/space";
 
   const toggleTheme = () => {
     const nextTheme = document.documentElement.classList.contains("dark") ? "light" : "dark";
@@ -18,7 +26,10 @@ export default function Nav() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex w-full justify-center px-3"
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex w-full justify-center px-3",
+        isSpaceMode && "dark",
+      )}
     >
       <div
         className={cn(
@@ -32,39 +43,37 @@ export default function Nav() {
           className="flex items-center rounded-full border border-border bg-muted/60 p-0.5 text-[10px] uppercase tracking-wide dark:border-stone-800 dark:bg-stone-900/70 sm:text-[11px]"
           aria-label="Choose portfolio mode"
         >
-          <Link
-            href="/"
-            aria-label="Switch to human mode"
-            aria-current={!isAgentMode ? "page" : undefined}
-            className={cn(
-              "rounded-full px-3 py-2 text-muted-foreground transition-all hover:text-foreground dark:text-stone-400 dark:hover:text-stone-100",
-              !isAgentMode && "bg-foreground text-background shadow-sm hover:text-background dark:bg-stone-100 dark:text-stone-950 dark:hover:text-stone-950",
-            )}
-          >
-            <span>Human</span>
-          </Link>
-          <Link
-            href="/agent"
-            aria-label="Switch to agent mode"
-            aria-current={isAgentMode ? "page" : undefined}
-            className={cn(
-              "rounded-full px-3 py-2 text-muted-foreground transition-all hover:text-foreground dark:text-stone-400 dark:hover:text-stone-100",
-              isAgentMode && "bg-foreground text-background shadow-sm hover:text-background dark:bg-stone-100 dark:text-stone-950 dark:hover:text-stone-950",
-            )}
-          >
-            <span>Agent</span>
-          </Link>
+          {modes.map((mode) => {
+            const isActive = pathname === mode.href;
+
+            return (
+              <Link
+                key={mode.href}
+                href={mode.href}
+                aria-label={`Switch to ${mode.label.toLowerCase()} mode`}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "rounded-full px-3 py-2 text-muted-foreground transition-all hover:text-foreground dark:text-stone-400 dark:hover:text-stone-100",
+                  isActive && "bg-foreground text-background shadow-sm hover:text-background dark:bg-stone-100 dark:text-stone-950 dark:hover:text-stone-950",
+                )}
+              >
+                <span>{mode.label}</span>
+              </Link>
+            );
+          })}
         </div>
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label="Toggle color theme"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
-        >
-          <Moon className="h-3.5 w-3.5 dark:hidden" aria-hidden="true" />
-          <Sun className="hidden h-3.5 w-3.5 dark:block" aria-hidden="true" />
-        </button>
+        {!isSpaceMode && (
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+          >
+            <Moon className="h-3.5 w-3.5 dark:hidden" aria-hidden="true" />
+            <Sun className="hidden h-3.5 w-3.5 dark:block" aria-hidden="true" />
+          </button>
+        )}
       </div>
     </nav>
   );

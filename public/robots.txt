@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 
 # Sitemap
-Sitemap: https://nitinjaswal.me/sitemap.xml
+Sitemap: https://nitinjaswal.space/sitemap.xml
