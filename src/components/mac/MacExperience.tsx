@@ -8,6 +8,8 @@ import Desktop from "./os/Desktop";
 import { desktopMetrics, isCompact, restingScale, type Metrics } from "./os/metrics";
 import { PATTERNS } from "./os/patterns";
 import { getSettings, subscribeSettings } from "./os/system";
+import { getHifi, subscribeHifi, toggle as toggleMusic } from "./os/hifi";
+import NowPlaying from "./os/NowPlaying";
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -306,7 +308,17 @@ export default function MacExperience() {
         go(1);
       }
     };
-    const onClick = () => goal === 0 && go(1);
+    // In the wide shot a click on the speaker plays or pauses the music; anywhere else, it
+    // flies the camera in.
+    const onClick = (event: MouseEvent) => {
+      if (goal !== 0) return;
+      const box = canvas.getBoundingClientRect();
+      if (scene.pick(event.clientX - box.left, event.clientY - box.top) === "speaker") toggleMusic();
+      else go(1);
+    };
+    const showMusic = () => scene.setMusic(getHifi().playing, getHifi().volume);
+    showMusic();
+    const unsubscribeMusic = subscribeHifi(showMusic);
 
     window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -325,6 +337,7 @@ export default function MacExperience() {
       window.clearTimeout(doneTimer);
       window.clearTimeout(removeTimer);
       unsubscribe();
+      unsubscribeMusic();
       powerRef.current = null;
       observer.disconnect();
       window.removeEventListener("resize", resize);
@@ -350,6 +363,8 @@ export default function MacExperience() {
         <div ref={desktopRef} style={{ opacity: 0, pointerEvents: "none" }} className="mac-glass absolute inset-0">
           {metrics && <Desktop metrics={metrics} active={active} onPower={(to) => powerRef.current?.(to)} />}
         </div>
+
+        {!active && <NowPlaying />}
 
         {!hideLoader && (
           <div className={`mac-loader${loadDone ? " is-done" : ""}`} role="status" aria-live="polite" aria-label="Getting system ready">

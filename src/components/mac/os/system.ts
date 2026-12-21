@@ -64,7 +64,8 @@ export function useSettings() {
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
 
-const level = () => {
+// The Control Panel's volume as a gain from 0 to 1, for sound that plays outside Web Audio.
+export const level = () => {
   const v = getSettings().volume;
   return v <= 0 ? 0 : Math.pow(v / 7, 1.6);
 };

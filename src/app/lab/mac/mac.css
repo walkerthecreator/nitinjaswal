@@ -120,11 +120,106 @@ html[data-mac-live] nav[aria-label="Primary navigation"] {
   transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ------------------------------------------------------------------------------------------
+   Now playing: a small card over the wide shot once the speaker is on.
+   ------------------------------------------------------------------------------------------ */
+
+.mac-now {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 7px 8px 7px 12px;
+  border-radius: 999px;
+  background: rgba(250, 246, 238, 0.82);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 6px 24px rgba(60, 40, 20, 0.14), 0 0 0 1px rgba(60, 45, 30, 0.08);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  color: #1f1c18;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  animation: mac-now-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mac-now-in {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+
+.mac-now-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 15px;
+  height: 12px;
+  flex: none;
+}
+
+.mac-now-eq i {
+  flex: 1;
+  height: 3px;
+  border-radius: 1px;
+  background: #1f1c18;
+  transition: height 0.3s;
+}
+
+.mac-now-eq.is-on i { animation: mac-eq 0.9s ease-in-out infinite alternate; }
+.mac-now-eq.is-on i:nth-child(2) { animation-duration: 0.7s; animation-delay: -0.3s; }
+.mac-now-eq.is-on i:nth-child(3) { animation-duration: 1.1s; animation-delay: -0.6s; }
+.mac-now-eq.is-on i:nth-child(4) { animation-duration: 0.8s; animation-delay: -0.15s; }
+
+@keyframes mac-eq {
+  from { height: 3px; }
+  to { height: 12px; }
+}
+
+.mac-now-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+
+.mac-now-title,
+.mac-now-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mac-now-title { font-size: 11.5px; font-weight: 500; letter-spacing: -0.01em; }
+.mac-now-artist { font-size: 10px; color: rgba(31, 28, 24, 0.55); letter-spacing: 0.02em; }
+
+.mac-now-button,
+.mac-now-link {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #1f1c18;
+  transition: background-color 0.2s;
+}
+
+.mac-now-button:hover,
+.mac-now-link:hover { background: rgba(31, 28, 24, 0.08); }
+.mac-now-button:disabled { opacity: 0.35; }
+.mac-now-button svg { width: 11px; height: 11px; fill: currentColor; }
+.mac-now-link svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+
 @media (prefers-reduced-motion: reduce) {
   .mac-loader,
   .mac-loader-inner,
   .mac-loader-fill {
     transition: none;
+  }
+  .mac-now,
+  .mac-now-eq.is-on i {
+    animation: none;
   }
 }
 
@@ -919,261 +1014,6 @@ button.mac-btn:active {
 .mac-browser-status a {
   text-decoration: underline;
   text-underline-offset: calc(var(--px) * 1.5);
-}
-
-/* Tape Deck: a cassette whose reels turn, a counter, and piano-key transport buttons. */
-
-.mac-deck {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  gap: calc(var(--px) * 7);
-  padding: calc(var(--px) * 9) calc(var(--px) * 10) calc(var(--px) * 9);
-  user-select: none;
-}
-
-.mac-cassette {
-  position: relative;
-  flex: none;
-  height: calc(var(--px) * 108);
-  border: calc(var(--px) * 1) solid var(--ink);
-  border-radius: calc(var(--px) * 5);
-  /* The shell, in the desktop's grey dither. */
-  background-color: var(--paper);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2' shape-rendering='crispEdges'%3E%3Crect width='1' height='1' fill='%23141615'/%3E%3C/svg%3E");
-  background-size: calc(var(--px) * 2) calc(var(--px) * 2);
-  image-rendering: pixelated;
-}
-
-/* The trapezoid along the bottom edge, where the tape heads meet the tape. */
-.mac-cassette::after {
-  content: "";
-  position: absolute;
-  left: 22%;
-  right: 22%;
-  bottom: calc(var(--px) * -1);
-  height: calc(var(--px) * 18);
-  border: calc(var(--px) * 1) solid var(--ink);
-  background: var(--paper);
-  clip-path: polygon(calc(var(--px) * 10) 0, calc(100% - var(--px) * 10) 0, 100% 100%, 0 100%);
-}
-
-.mac-cassette::before {
-  content: "";
-  position: absolute;
-  left: calc(22% + var(--px) * 10);
-  right: calc(22% + var(--px) * 10);
-  bottom: calc(var(--px) * 16);
-  z-index: 1;
-  height: calc(var(--px) * 1);
-  background: var(--ink);
-}
-
-.mac-cassette-label {
-  position: absolute;
-  left: calc(var(--px) * 8);
-  right: calc(var(--px) * 8);
-  top: calc(var(--px) * 6);
-  height: calc(var(--px) * 72);
-  border: calc(var(--px) * 1) solid var(--ink);
-  border-radius: calc(var(--px) * 2);
-  background: var(--paper);
-}
-
-.mac-cassette-label > span {
-  position: absolute;
-  top: calc(var(--px) * 4);
-  font-size: calc(var(--px) * 11);
-  line-height: calc(var(--px) * 13);
-}
-
-.mac-cassette-side {
-  left: calc(var(--px) * 6);
-  width: calc(var(--px) * 13);
-  text-align: center;
-  color: var(--paper);
-  background: var(--ink);
-}
-
-.mac-cassette-title {
-  left: calc(var(--px) * 26);
-  right: calc(var(--px) * 6);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  /* Handwritten on a ruled label. */
-  padding-bottom: calc(var(--px) * 2);
-  border-bottom: calc(var(--px) * 1) solid var(--ink);
-}
-
-.mac-cassette-window {
-  position: absolute;
-  left: 50%;
-  top: calc(var(--px) * 28);
-  display: flex;
-  width: calc(var(--px) * 124);
-  height: calc(var(--px) * 40);
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 calc(var(--px) * 4);
-  border: calc(var(--px) * 1) solid var(--ink);
-  border-radius: calc(var(--px) * 20);
-  background: var(--paper);
-  transform: translateX(-50%);
-}
-
-.mac-reel {
-  position: relative;
-  z-index: 1;
-  width: calc(var(--px) * 34);
-  height: calc(var(--px) * 34);
-  overflow: visible;
-}
-
-.mac-reel-pack {
-  fill: var(--ink);
-}
-
-.mac-reel-ring {
-  fill: var(--paper);
-  stroke: var(--ink);
-  stroke-width: 1;
-}
-
-.mac-reel-hub rect {
-  fill: var(--ink);
-}
-
-.mac-reel-hub {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.mac-reel-hub.is-spinning {
-  animation: mac-reel 0.9s steps(6) infinite;
-}
-
-@keyframes mac-reel {
-  to { transform: rotate(-360deg); }
-}
-
-/* The run of tape between the reels, seen through the window. */
-.mac-cassette-tape {
-  position: absolute;
-  left: calc(var(--px) * 21);
-  right: calc(var(--px) * 21);
-  bottom: calc(var(--px) * 3);
-  height: calc(var(--px) * 2);
-  background: var(--ink);
-}
-
-.mac-cassette-screw {
-  position: absolute;
-  bottom: calc(var(--px) * 6);
-  width: calc(var(--px) * 7);
-  height: calc(var(--px) * 7);
-  border: calc(var(--px) * 1) solid var(--ink);
-  border-radius: 50%;
-  background: linear-gradient(45deg, transparent calc(50% - var(--px) * 0.5), var(--ink) 0 calc(50% + var(--px) * 0.5), transparent 0) var(--paper);
-}
-
-.mac-cassette-screw.is-left { left: calc(var(--px) * 8); }
-.mac-cassette-screw.is-right { right: calc(var(--px) * 8); }
-
-.mac-deck-display {
-  display: flex;
-  flex: none;
-  gap: calc(var(--px) * 8);
-  justify-content: space-between;
-  padding: calc(var(--px) * 2) calc(var(--px) * 6);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: calc(var(--px) * 10);
-  line-height: calc(var(--px) * 13);
-  color: var(--paper);
-  background: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.mac-deck-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  text-align: center;
-}
-
-.mac-deck-controls {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: calc(var(--px) * 3);
-}
-
-/* Piano keys: they sit proud, and the one that's latched stays pressed down. */
-.mac-key {
-  display: grid !important;
-  width: calc(var(--px) * 26);
-  height: calc(var(--px) * 20);
-  place-items: center;
-  border: calc(var(--px) * 1) solid var(--ink) !important;
-  background: var(--paper) !important;
-  box-shadow: 0 calc(var(--px) * 2) 0 var(--ink);
-  transform: translateY(calc(var(--px) * -1));
-}
-
-.mac-key svg {
-  width: calc(var(--px) * 11);
-  height: calc(var(--px) * 9);
-  fill: currentColor;
-}
-
-.mac-key:active,
-.mac-key.is-down {
-  box-shadow: none;
-  transform: translateY(calc(var(--px) * 1));
-}
-
-.mac-key:active {
-  background: var(--ink) !important;
-  color: var(--paper);
-}
-
-.mac-deck-volume {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
-  gap: calc(var(--px) * 4);
-  margin-left: calc(var(--px) * 4);
-  font-size: calc(var(--px) * 10);
-}
-
-.mac-deck-volume input {
-  flex: 1;
-  min-width: 0;
-  height: calc(var(--px) * 12);
-  margin: 0;
-  appearance: none;
-  background: linear-gradient(var(--ink), var(--ink)) center / 100% calc(var(--px) * 1) no-repeat;
-  cursor: inherit;
-}
-
-.mac-deck-volume input::-webkit-slider-thumb {
-  width: calc(var(--px) * 7);
-  height: calc(var(--px) * 12);
-  appearance: none;
-  border: calc(var(--px) * 1) solid var(--ink);
-  border-radius: 0;
-  background: var(--paper);
-}
-
-.mac-deck-volume input::-moz-range-thumb {
-  width: calc(var(--px) * 5);
-  height: calc(var(--px) * 10);
-  border: calc(var(--px) * 1) solid var(--ink);
-  border-radius: 0;
-  background: var(--paper);
 }
 
 /* Desk accessories: the Alarm Clock and the Calendar. */
@@ -2071,10 +1911,607 @@ dl.mac-mail-head dt {
   .mac-scroll-line { animation: none; background-position: 0 50%; }
   .mac-caret { animation: none; }
   .mac-browser-progress { animation: none; }
-  .mac-reel-hub.is-spinning { animation: none; }
   .mac-boot-bar span { animation: none; }
   .mac-hello path { animation: none; stroke-dashoffset: 0; }
   .mac-boot-bar { animation: none; opacity: 1; }
   .mac-crt { animation: none; opacity: 0; }
   .mac-menubar-clock.is-ringing { animation: none; text-decoration: underline; }
+}
+
+/* ------------------------------------------------------------------------------------------
+   Hi-Fi: the music player, laid out like a nineties mini system but drawn in the desktop's own
+   one bit. Paper faceplate, a reverse-video display with seven-segment digits, keys and a knob
+   like the Calculator's, and the playlist as a list window. Lengths in screen pixels.
+   ------------------------------------------------------------------------------------------ */
+
+.mac-hifi {
+  --p: var(--px);
+  /* Half tone, for the played part of the seek groove. */
+  --hifi-gray: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2' shape-rendering='crispEdges'%3E%3Crect width='2' height='2' fill='%23e9ece8'/%3E%3Crect width='1' height='1' fill='%23141615'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23141615'/%3E%3C/svg%3E");
+  /* Staggered holes, for the speaker grille. */
+  --hifi-mesh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='6' shape-rendering='crispEdges'%3E%3Crect width='4' height='6' fill='%23e9ece8'/%3E%3Crect width='2' height='2' fill='%23141615'/%3E%3Crect x='2' y='3' width='2' height='2' fill='%23141615'/%3E%3C/svg%3E");
+  --hifi-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: calc(var(--p) * 6);
+  padding: calc(var(--p) * 7) calc(var(--p) * 8) calc(var(--p) * 6);
+  user-select: none;
+}
+
+/* The faceplate. */
+
+.mac-hifi-face {
+  position: relative;
+  flex: none;
+  padding: calc(var(--p) * 4) calc(var(--p) * 9) calc(var(--p) * 7);
+  background: var(--paper);
+  border: calc(var(--p) * 1) solid var(--ink);
+  box-shadow: calc(var(--p) * 1) calc(var(--p) * 1) 0 var(--ink);
+}
+
+.mac-hifi-screw {
+  position: absolute;
+  top: calc(var(--p) * 3);
+  width: calc(var(--p) * 6);
+  height: calc(var(--p) * 6);
+  border: calc(var(--p) * 1) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.mac-hifi-screw::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--p) * 4);
+  height: calc(var(--p) * 1);
+  background: var(--ink);
+  transform: translate(-50%, -50%) rotate(-35deg);
+}
+
+.mac-hifi-screw.is-left { left: calc(var(--p) * 3); }
+.mac-hifi-screw.is-right { right: calc(var(--p) * 3); }
+.mac-hifi-screw.is-right::after { transform: translate(-50%, -50%) rotate(20deg); }
+
+.mac-hifi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(var(--p) * 5);
+  font-size: calc(var(--p) * 7);
+  line-height: calc(var(--p) * 9);
+  letter-spacing: 0.16em;
+}
+
+.mac-hifi-power {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--p) * 3);
+}
+
+.mac-hifi-power i {
+  width: calc(var(--p) * 5);
+  height: calc(var(--p) * 5);
+  border: calc(var(--p) * 1) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.mac-hifi-power i.is-on {
+  background: var(--ink);
+}
+
+/* The display: reverse video, set into the faceplate with a ring round it. */
+
+.mac-hifi-lcd {
+  margin: calc(var(--p) * 7) calc(var(--p) * 2) 0;
+  padding: calc(var(--p) * 4) calc(var(--p) * 6) calc(var(--p) * 5);
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: 0 0 0 calc(var(--p) * 2) var(--paper), 0 0 0 calc(var(--p) * 3) var(--ink);
+}
+
+.mac-hifi-lcd-row {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--p) * 7);
+}
+
+.mac-hifi-lcd-row.is-lower {
+  justify-content: space-between;
+  margin-top: calc(var(--p) * 6);
+}
+
+.mac-hifi-readout {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: calc(var(--p) * 3);
+}
+
+.mac-hifi-readout.is-time {
+  align-items: flex-end;
+}
+
+.mac-hifi-cap {
+  font-size: calc(var(--p) * 6);
+  line-height: calc(var(--p) * 7);
+  letter-spacing: 0.14em;
+}
+
+/* Seven-segment digits, nine by fourteen screen pixels, strokes two wide. */
+
+.mac-hifi-segments {
+  display: flex;
+  gap: calc(var(--p) * 2);
+}
+
+.mac-hifi-digit,
+.mac-hifi-colon {
+  position: relative;
+  flex: none;
+  height: calc(var(--p) * 14);
+}
+
+.mac-hifi-digit {
+  width: calc(var(--p) * 9);
+}
+
+.mac-hifi-colon {
+  width: calc(var(--p) * 2);
+}
+
+.mac-hifi-digit i,
+.mac-hifi-colon i {
+  position: absolute;
+}
+
+.mac-hifi-digit i.is-lit,
+.mac-hifi-colon i {
+  background: var(--paper);
+}
+
+.mac-hifi-digit .is-a,
+.mac-hifi-digit .is-d,
+.mac-hifi-digit .is-g {
+  left: calc(var(--p) * 2);
+  width: calc(var(--p) * 5);
+  height: calc(var(--p) * 2);
+}
+
+.mac-hifi-digit .is-b,
+.mac-hifi-digit .is-c,
+.mac-hifi-digit .is-e,
+.mac-hifi-digit .is-f {
+  width: calc(var(--p) * 2);
+  height: calc(var(--p) * 4);
+}
+
+.mac-hifi-digit .is-a { top: 0; }
+.mac-hifi-digit .is-g { top: calc(var(--p) * 6); }
+.mac-hifi-digit .is-d { top: calc(var(--p) * 12); }
+.mac-hifi-digit .is-b { top: calc(var(--p) * 2); left: calc(var(--p) * 7); }
+.mac-hifi-digit .is-c { top: calc(var(--p) * 8); left: calc(var(--p) * 7); }
+.mac-hifi-digit .is-e { top: calc(var(--p) * 8); left: 0; }
+.mac-hifi-digit .is-f { top: calc(var(--p) * 2); left: 0; }
+
+.mac-hifi-colon i {
+  left: 0;
+  width: calc(var(--p) * 2);
+  height: calc(var(--p) * 2);
+}
+
+.mac-hifi-colon i:first-child { top: calc(var(--p) * 3); }
+.mac-hifi-colon i:last-child { top: calc(var(--p) * 9); }
+
+/* Title and album: a character display, scrolling while it plays. */
+
+.mac-hifi-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--hifi-mono);
+}
+
+.mac-hifi-marquee {
+  overflow: hidden;
+  font-size: calc(var(--p) * 10);
+  line-height: calc(var(--p) * 13);
+  white-space: nowrap;
+}
+
+.mac-hifi-marquee-track {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mac-hifi-marquee-track.is-moving {
+  display: inline-flex;
+  overflow: visible;
+  animation: mac-hifi-marquee 16s linear infinite;
+}
+
+.mac-hifi-marquee-track.is-moving span {
+  padding-right: calc(var(--p) * 36);
+}
+
+@keyframes mac-hifi-marquee {
+  to { transform: translateX(-50%); }
+}
+
+.mac-hifi-detail {
+  overflow: hidden;
+  font-size: calc(var(--p) * 7);
+  line-height: calc(var(--p) * 9);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Status lamps: lit ones in reverse, like the selected word. */
+
+.mac-hifi-lamps {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto auto;
+  gap: calc(var(--p) * 2) calc(var(--p) * 3);
+  font-family: var(--hifi-mono);
+  font-size: calc(var(--p) * 6);
+  line-height: calc(var(--p) * 8);
+  letter-spacing: 0.06em;
+}
+
+.mac-hifi-lamps span {
+  padding: 0 calc(var(--p) * 2);
+  color: var(--muted);
+}
+
+.mac-hifi-lamps span.is-lit {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* The track calendar: every track on the disc, the current one lit. */
+
+.mac-hifi-calendar {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, calc(var(--p) * 8));
+  gap: calc(var(--p) * 2) calc(var(--p) * 1);
+  font-family: var(--hifi-mono);
+  font-size: calc(var(--p) * 6);
+  line-height: calc(var(--p) * 8);
+  text-align: center;
+}
+
+.mac-hifi-calendar span.is-current {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* The spectrum analyser: bars in whole steps of one lit line and one dark, over a floor that
+   stays lit. Narrow screens lose the top bands rather than the layout. */
+
+.mac-hifi-spectrum {
+  display: flex;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: calc(var(--p) * 1);
+  min-width: 0;
+  height: calc(var(--p) * 18);
+  overflow: hidden;
+}
+
+.mac-hifi-band {
+  position: relative;
+  flex: none;
+  width: calc(var(--p) * 5);
+  -webkit-mask-image: repeating-linear-gradient(to top, #000 0 var(--p), transparent var(--p) calc(var(--p) * 2));
+  mask-image: repeating-linear-gradient(to top, #000 0 var(--p), transparent var(--p) calc(var(--p) * 2));
+}
+
+.mac-hifi-band::before,
+.mac-hifi-band i,
+.mac-hifi-band b {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--paper);
+}
+
+.mac-hifi-band::before {
+  content: "";
+  height: var(--p);
+}
+
+.mac-hifi-band i { height: 0; }
+.mac-hifi-band b { height: var(--p); opacity: 0; }
+
+/* The seek groove: the played part in half tone, and a thumb like the Control Panel's. */
+
+.mac-hifi .mac-hifi-seek {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(var(--p) * 7);
+  margin-top: calc(var(--p) * 13);
+  background: var(--paper);
+  border: calc(var(--p) * 1) solid var(--ink);
+}
+
+.mac-hifi .mac-hifi-seek:disabled .mac-hifi-seek-thumb {
+  display: none;
+}
+
+.mac-hifi-seek-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background-image: var(--hifi-gray);
+  background-size: calc(var(--p) * 2) calc(var(--p) * 2);
+  image-rendering: pixelated;
+}
+
+.mac-hifi-seek-thumb {
+  position: absolute;
+  top: 50%;
+  width: calc(var(--p) * 7);
+  height: calc(var(--p) * 13);
+  background: var(--paper);
+  border: calc(var(--p) * 1) solid var(--ink);
+  box-shadow: calc(var(--p) * 1) calc(var(--p) * 1) 0 var(--ink);
+  transform: translate(-50%, -50%);
+}
+
+.mac-hifi-seek-thumb::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(var(--p) * 2);
+  bottom: calc(var(--p) * 2);
+  width: calc(var(--p) * 1);
+  margin-left: calc(var(--p) * -0.5);
+  background: var(--ink);
+}
+
+/* Transport keys, the speaker grille and the volume knob. */
+
+.mac-hifi-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--p) * 9);
+  margin-top: calc(var(--p) * 12);
+}
+
+.mac-hifi-keys {
+  display: flex;
+  gap: calc(var(--p) * 5);
+}
+
+.mac-hifi-keycell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--p) * 4);
+}
+
+.mac-hifi .mac-hifi-key {
+  display: grid;
+  width: calc(var(--p) * 27);
+  height: calc(var(--p) * 17);
+  place-items: center;
+  background: var(--paper);
+  border: calc(var(--p) * 1) solid var(--ink);
+  border-radius: calc(var(--p) * 3);
+  box-shadow: calc(var(--p) * 1) calc(var(--p) * 1) 0 var(--ink);
+}
+
+.mac-hifi .mac-hifi-key svg {
+  display: block;
+  width: calc(var(--p) * 13);
+  height: calc(var(--p) * 7);
+  fill: currentColor;
+}
+
+.mac-hifi .mac-hifi-key:active:not(:disabled),
+.mac-hifi .mac-hifi-key.is-down {
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: none;
+  transform: translate(calc(var(--p) * 1), calc(var(--p) * 1));
+}
+
+.mac-hifi .mac-hifi-key:disabled {
+  color: var(--muted);
+  border-style: dotted;
+  box-shadow: none;
+}
+
+.mac-hifi-legend {
+  font-size: calc(var(--p) * 6);
+  line-height: calc(var(--p) * 7);
+  letter-spacing: 0.14em;
+}
+
+.mac-hifi-grille {
+  flex: 1;
+  align-self: stretch;
+  min-width: calc(var(--p) * 12);
+  margin-bottom: calc(var(--p) * 11);
+  background-color: var(--paper);
+  background-image: var(--hifi-mesh);
+  background-position: center;
+  background-size: calc(var(--p) * 4) calc(var(--p) * 6);
+  border: calc(var(--p) * 1) solid var(--ink);
+  border-radius: calc(var(--p) * 3);
+  box-shadow: inset 0 0 0 calc(var(--p) * 2) var(--paper);
+  image-rendering: pixelated;
+}
+
+.mac-hifi-volume {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--p) * 1);
+}
+
+.mac-hifi-knob-wrap {
+  position: relative;
+  width: calc(var(--p) * 36);
+  height: calc(var(--p) * 36);
+}
+
+/* The scale: a short tick every tenth, black up to the volume, grey beyond it. */
+.mac-hifi-tick {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(var(--p) * 1);
+  height: calc(var(--p) * 3);
+  margin-left: calc(var(--p) * -0.5);
+  background: var(--muted);
+  transform-origin: 50% calc(var(--p) * 18);
+}
+
+.mac-hifi-tick.is-lit {
+  background: var(--ink);
+}
+
+/* Knurled rim, then the cap with its pointer. */
+.mac-hifi-knob {
+  position: absolute;
+  inset: calc(var(--p) * 5);
+  background: repeating-conic-gradient(var(--ink) 0 5deg, var(--paper) 5deg 20deg);
+  border: calc(var(--p) * 1) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: calc(var(--p) * 1) calc(var(--p) * 1) 0 var(--ink);
+  touch-action: none;
+}
+
+.mac-hifi-knob-cap {
+  position: absolute;
+  inset: calc(var(--p) * 3);
+  background: var(--paper);
+  border: calc(var(--p) * 1) solid var(--ink);
+  border-radius: 50%;
+}
+
+.mac-hifi-knob-cap i {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--p) * 1);
+  width: calc(var(--p) * 2);
+  height: calc(var(--p) * 6);
+  margin-left: calc(var(--p) * -1);
+  background: var(--ink);
+}
+
+/* The playlist: a list window, with a header and a scroll bar like the others. */
+
+.mac-hifi-list-wrap {
+  display: flex;
+  flex: 1;
+  min-height: calc(var(--p) * 48);
+  flex-direction: column;
+  background: var(--paper);
+  border: calc(var(--p) * 1) solid var(--ink);
+}
+
+.mac-hifi-list-head,
+.mac-hifi .mac-hifi-list button {
+  display: grid;
+  grid-template-columns: calc(var(--p) * 16) minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: calc(var(--p) * 6);
+  align-items: center;
+  padding: 0 calc(var(--p) * 5);
+}
+
+.mac-hifi-list-head {
+  flex: none;
+  font-size: calc(var(--p) * 9);
+  line-height: calc(var(--p) * 13);
+  border-bottom: calc(var(--p) * 1) solid var(--ink);
+}
+
+.mac-hifi-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-color: var(--ink) var(--paper);
+}
+
+.mac-hifi-list::-webkit-scrollbar {
+  width: calc(var(--p) * 12);
+}
+
+.mac-hifi-list::-webkit-scrollbar-track {
+  background-color: var(--paper);
+  background-image: radial-gradient(var(--ink) 30%, transparent 31%);
+  background-size: calc(var(--p) * 2) calc(var(--p) * 2);
+  border-left: calc(var(--p) * 1) solid var(--ink);
+}
+
+.mac-hifi-list::-webkit-scrollbar-thumb {
+  background: var(--paper);
+  border: calc(var(--p) * 1) solid var(--ink);
+}
+
+.mac-hifi .mac-hifi-list button {
+  width: 100%;
+  height: calc(var(--p) * 15);
+  font-size: calc(var(--p) * 10);
+}
+
+.mac-hifi .mac-hifi-list button.is-current {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.mac-hifi-list-no {
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-hifi-list-no svg {
+  display: block;
+  width: calc(var(--p) * 5);
+  height: calc(var(--p) * 7);
+  fill: currentColor;
+}
+
+.mac-hifi-list-title,
+.mac-hifi-list-artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mac-hifi-list-note {
+  padding: calc(var(--p) * 3) calc(var(--p) * 5);
+  font-size: calc(var(--p) * 10);
+}
+
+.mac-hifi .mac-hifi-retry {
+  text-decoration: underline;
+}
+
+.mac-hifi-credit {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  padding: calc(var(--p) * 1) calc(var(--p) * 5) calc(var(--p) * 2);
+  font-size: calc(var(--p) * 9);
+  line-height: calc(var(--p) * 11);
+  border-top: calc(var(--p) * 1) solid var(--ink);
+}
+
+.mac-hifi .mac-hifi-credit a {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mac-hifi-marquee-track.is-moving { animation: none; }
 }

@@ -12,12 +12,15 @@ import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { isCompact, restingScale } from "./os/metrics";
 import { CONTENT_WORLD_H, CONTENT_WORLD_W, PLANE_W, SCREEN_H, SCREEN_W } from "./screen";
 import { buildComputer, BULGE, OPEN_Y, REAR_Z, SCREEN_Z } from "./three/computer";
-import { buildDeskMat, buildFloppy, buildKeyboard, buildMouse, cable, coiledCord } from "./three/peripherals";
+import { buildDeskMat, buildKeyboard, buildMouse, cable, coiledCord } from "./three/peripherals";
 import { buildDesk, buildLamp, buildMug, buildNotepad, buildPlug } from "./three/props";
-import { buildCandle, buildFairyLights, buildPin, buildPothos, buildStickyNote, drawChecklist, drawSun } from "./three/cozy";
+import { buildCandle, buildFairyLights, buildPin, buildHangingVines, buildPothos, buildRecords, buildStickyNote, drawChecklist, drawSun } from "./three/cozy";
+import { buildSpeaker } from "./three/speaker";
 import { buildCarPlinth, buildCoaster, buildRaceCar, buildSpareTyres, buildVerticalBooks } from "./three/decor";
 import { BACK_Z as WALL_Z, buildRoom, LEFT_X, WINDOW } from "./three/room";
-import { plasticTexture, woodTexture } from "./three/textures";
+import { HAND, plasticTexture, woodTexture } from "./three/textures";
+
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 // A real sunlit room, photographed in 360 degrees, lights the scene and fills its
 // reflections. "Lebombo" by Poly Haven, CC0.
@@ -66,6 +69,10 @@ export type MacScene = {
   resize: (width: number, height: number) => void;
   render: (progress: number, pointer: { x: number; y: number }, seconds: number) => void;
   screenChanged: () => void;
+  // What the music is doing, for the speaker on the desk.
+  setMusic: (playing: boolean, volume: number) => void;
+  // What is under a point on the canvas, in CSS pixels: the speaker, or nothing in particular.
+  pick: (x: number, y: number) => "speaker" | null;
   // Steps the render resolution down when frames are slow. False once at the floor.
   degrade: () => boolean;
   screenRect: () => ScreenRect;
@@ -182,12 +189,6 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   });
   const deskEdge = new THREE.MeshStandardMaterial({ color: "#2c1d13", roughness: 0.7 });
 
-  // A peacock-teal glaze.
-  const glaze = new THREE.MeshPhysicalMaterial({ color: "#14707a", roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide });
-  const coffee = new THREE.MeshPhysicalMaterial({ color: "#2a160b", roughness: 0.08, clearcoat: 1 });
-  const paper = new THREE.MeshStandardMaterial({ color: "#ebe4d2", roughness: 0.92 });
-  const binding = new THREE.MeshStandardMaterial({ color: "#5a2b23", roughness: 0.7 });
-  const ruled = new THREE.MeshStandardMaterial({ color: "#9cb0c4", roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 });
   const steel = new THREE.MeshStandardMaterial({ color: "#a3a29c", metalness: 1, roughness: 0.35 });
 
   // ------------------------------------------------------------ Objects
@@ -275,32 +276,22 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   });
   scene.add(study.group);
 
-  // Left side by the sunlit window: cork coaster + teal mug, the floppy disk, and notepad.
+  // Left side by the sunlit window: cork coaster + teal mug, and the notepad.
   const coaster = buildCoaster();
   coaster.position.set(-0.43, 0, -0.1);
   scene.add(coaster);
-  const mug = buildMug(glaze, coffee);
+  const mug = buildMug();
   mug.position.set(-0.43, 0.0036, -0.1);
   mug.rotation.y = 0.7;
   scene.add(mug);
 
-  const floppy = buildFloppy();
-  floppy.position.set(-0.37, 0, 0.13);
-  floppy.rotation.y = -0.28;
-  scene.add(floppy);
 
-  const notepad = buildNotepad(paper, binding, ruled);
+  const notepad = buildNotepad(HAND);
   notepad.position.set(-0.43, 0, 0.29);
   notepad.rotation.y = 0.32;
   scene.add(notepad);
 
   // ------------------------------------------------------------ The cozy layer
-  // A second disk fanned out under the first.
-  const floppyB = buildFloppy();
-  floppyB.position.set(-0.405, 0, 0.1);
-  floppyB.rotation.y = 0.22;
-  floppy.position.y = 0.0034;
-  scene.add(floppyB);
 
   // A sage enamel architect's lamp in the back corner, pooling warm light over the mug.
   const enamel = new THREE.MeshPhysicalMaterial({ color: "#8d9a7c", roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.3 });
@@ -321,6 +312,30 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   pothos.position.set(0.335, 0, -0.43);
   pothos.rotation.y = -0.35;
   scene.add(pothos);
+
+  // A Marshall speaker between the lamp and the computer, turned a little towards the room.
+  const speaker = buildSpeaker();
+  speaker.group.position.set(-0.33, 0, -0.43);
+  speaker.group.rotation.y = 0.2;
+  scene.add(speaker.group);
+  let musicPlaying = false;
+  let musicVolume = 0.8;
+
+  // A few records leaning on the wall in the corner past the books.
+  const records = buildRecords();
+  records.position.set(0.74, 0, WALL_Z + 0.06);
+  records.rotation.y = -0.22;
+  scene.add(records);
+
+  // The shelf's plant has grown: vines trail over the lip and down the board above the computer.
+  const shelfPot = new THREE.Vector3(-0.035, 0.585, -0.552);
+  const vines = buildHangingVines([
+    [v3(0.0, 0.0, 0.02), v3(0.004, 0.004, 0.045), v3(0.006, -0.03, 0.06), v3(0.0, -0.09, 0.05), v3(-0.012, -0.15, 0.035), v3(-0.02, -0.19, 0.03)],
+    [v3(0.018, 0.0, 0.012), v3(0.035, 0.002, 0.04), v3(0.045, -0.035, 0.055), v3(0.055, -0.08, 0.045), v3(0.06, -0.115, 0.035)],
+    [v3(-0.02, 0.0, 0.015), v3(-0.035, 0.002, 0.042), v3(-0.045, -0.04, 0.055), v3(-0.06, -0.1, 0.045), v3(-0.075, -0.16, 0.035), v3(-0.08, -0.215, 0.028)],
+  ]);
+  vines.position.copy(shelfPot);
+  scene.add(vines);
 
   // A beeswax candle by the plinth.
   const candle = buildCandle();
@@ -435,6 +450,7 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
 
   // ------------------------------------------------------------ Camera
   const camera = new THREE.PerspectiveCamera(28, 1, 0.004, 20);
+  const raycaster = new THREE.Raycaster();
   const screenCenter = new THREE.Vector3(0, OPEN_Y, SCREEN_Z + BULGE);
   const startLook = new THREE.Vector3(0.04, 0.16, -0.01);
   const endLook = new THREE.Vector3();
@@ -558,6 +574,7 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
     study.update(seconds);
     lights.update(seconds);
     candle.update(seconds);
+    speaker.update(seconds, musicPlaying, musicVolume);
     finish.uniforms.uTime.value = seconds;
     // Power LED glows green as the monitor powers on.
     computer.ledMaterial.emissiveIntensity = smoothstep(0.02, 0.12, progress) * 1.4;
@@ -587,6 +604,14 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
     // Where the screen is in the frame just rendered, and where it will be at rest.
     screenRect: () => screenRect(camera),
     restingScreenRect: () => screenRect(endCamera),
+    setMusic: (playing, volume) => {
+      musicPlaying = playing;
+      musicVolume = volume;
+    },
+    pick: (x, y) => {
+      raycaster.setFromCamera(new THREE.Vector2((x / viewW) * 2 - 1, -(y / viewH) * 2 + 1), camera);
+      return raycaster.intersectObject(speaker.group, true).length ? "speaker" : null;
+    },
     screenChanged: () => {
       screenTexture.needsUpdate = true;
     },

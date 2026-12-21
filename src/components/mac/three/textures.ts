@@ -158,29 +158,7 @@ export function legendAtlas(labels: string[]) {
   return { texture, uv };
 }
 
-// A paper label for the floppy disk, written by hand.
-export function floppyLabelTexture() {
-  const { canvas, ctx } = makeCanvas(512, 320);
-  ctx.fillStyle = "#efeadd";
-  ctx.fillRect(0, 0, 512, 320);
-  ctx.fillStyle = "#c9503f";
-  ctx.fillRect(0, 34, 512, 3);
-  ctx.fillStyle = "rgba(70,110,170,0.35)";
-  for (let y = 88; y < 320; y += 46) ctx.fillRect(0, y, 512, 2);
-
-  ctx.fillStyle = "#24314f";
-  ctx.font = `italic 400 58px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive`;
-  ctx.fillText("Portfolio '26", 30, 128);
-  ctx.font = `italic 400 36px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive`;
-  ctx.fillText("N. Jaswal  —  disk 1 of 1", 32, 214);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
-}
-
-const HAND = `"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive`;
+export const HAND = `"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive`;
 
 // A summer sky seen through the window, painted flat like an anime background: a deep blue
 // overhead fading to pale at the horizon, a towering cumulus with crisp two-tone shading,
@@ -522,25 +500,110 @@ export function pageEdgeTexture() {
   return texture;
 }
 
-// The livery of the model car, wrapped round its body: u runs nose to tail, v round the
-// section from the right-hand waist, over the top, down the left and under the floor.
+// The race car's paint, laid out along the car (u = x over its length) and round each section
+// (v from the waist on the +z side, over the top at 0.25 and down to the other waist at 0.5,
+// then underneath): silver at the front fading through a halftone to black from the sidepods
+// back, a teal pinstripe along each waist and a teal swoosh up each flank, a teal nose tip, a
+// fine line down the spine and the race number on the nose. Symmetric about the top, so the
+// parts on the -z side, which run the other way round, read the same.
 export function liveryTexture() {
-  const { canvas, ctx } = makeCanvas(512, 256);
-  const silver = ctx.createLinearGradient(0, 128, 0, 256);
-  silver.addColorStop(0, "#c7ccd3");
-  silver.addColorStop(0.5, "#eef1f4");
-  silver.addColorStop(1, "#c7ccd3");
-  // Canvas y runs down, v runs up: rows 128..256 are v 0..0.5, the upper half of the car.
+  const W = 1024;
+  const H = 512;
+  const { canvas, ctx } = makeCanvas(W, H);
+  const y = (v: number) => (1 - v) * H;
+  ctx.fillStyle = "#121316";
+  ctx.fillRect(0, 0, W, H);
+  const silver = ctx.createLinearGradient(0, y(0), 0, y(0.5));
+  silver.addColorStop(0, "#aeb4bc");
+  silver.addColorStop(0.5, "#f2f4f6");
+  silver.addColorStop(1, "#aeb4bc");
   ctx.fillStyle = silver;
-  ctx.fillRect(0, 128, 512, 128);
-  ctx.fillStyle = "#15171b";
-  ctx.fillRect(0, 0, 512, 128);
-  // A teal pinstripe along each waist, and a teal nose tip.
+  ctx.fillRect(0, y(0.5), W, H / 2);
+  // The fade: dots growing from nothing to solid between half and seven tenths of the length.
+  const from = 0.48 * W;
+  const to = 0.68 * W;
+  const step = 8;
+  ctx.fillStyle = "#16181c";
+  ctx.fillRect(to, y(0.5), W - to, H / 2);
+  for (let x = from; x <= to; x += step) {
+    const t = (x - from) / (to - from);
+    for (let row = 0; row * step <= H / 2; row++) {
+      ctx.beginPath();
+      ctx.arc(x + (row % 2) * (step / 2), y(0.5) + row * step, t * step * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.fillStyle = "#11c8b8";
-  ctx.fillRect(0, 238, 512, 10);
-  ctx.fillRect(0, 128, 512, 10);
-  ctx.fillRect(0, 0, 30, 256);
+  for (const v of [0.035, 0.465]) ctx.fillRect(0, y(v) - 3, W, 6);
+  for (const flip of [false, true]) {
+    const at = (v: number) => y(flip ? 0.5 - v : v);
+    ctx.beginPath();
+    ctx.moveTo(0.05 * W, at(0.045));
+    ctx.bezierCurveTo(0.28 * W, at(0.05), 0.46 * W, at(0.085), 0.6 * W, at(0.17));
+    ctx.lineTo(0.645 * W, at(0.2));
+    ctx.bezierCurveTo(0.47 * W, at(0.11), 0.29 * W, at(0.075), 0.05 * W, at(0.068));
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillRect(0, 0, 0.022 * W, H);
+  ctx.fillRect(0.53 * W, y(0.25) - 2, 0.36 * W, 4);
+  // The number on the nose, upright to someone looking at the car head on.
+  ctx.save();
+  ctx.translate(0.15 * W, y(0.25));
+  ctx.rotate(Math.PI / 2);
+  ctx.scale(1, 0.62);
+  ctx.font = '900 64px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#16181c";
+  ctx.strokeText("7", 0, 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("7", 0, 2);
+  ctx.restore();
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+// A wheel cover of a modern grand prix car: carbon, with five spokes moulded in, a silver line
+// round the rim and a teal ring round the centre lock. Maps onto a CircleGeometry.
+export function wheelCoverTexture() {
+  const S = 256;
+  const { canvas, ctx } = makeCanvas(S, S);
+  const c = S / 2;
+  const disc = ctx.createRadialGradient(c, c, 10, c, c, c);
+  disc.addColorStop(0, "#2a2c31");
+  disc.addColorStop(1, "#15161a");
+  ctx.fillStyle = disc;
+  ctx.fillRect(0, 0, S, S);
+  ctx.fillStyle = "#30333a";
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.translate(c, c);
+    ctx.rotate((i / 5) * Math.PI * 2);
+    ctx.beginPath();
+    ctx.moveTo(-9, -30);
+    ctx.lineTo(-20, -112);
+    ctx.lineTo(20, -112);
+    ctx.lineTo(9, -30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "#c9ced6";
+  ctx.beginPath();
+  ctx.arc(c, c, 119, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#11c8b8";
+  ctx.beginPath();
+  ctx.arc(c, c, 34, 0, Math.PI * 2);
+  ctx.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
   return texture;
 }
