@@ -66,7 +66,8 @@ html[data-mac-live] nav[aria-label="Primary navigation"] {
 }
 
 /* ------------------------------------------------------------------------------------------
-   Initial loading screen: reuses the cursive "hello" pen stroke on warm cream.
+   Initial loading screen: a label and a progress line on warm cream. The cursive "hello"
+   belongs to the computer's own start-up, so it isn't shown here as well.
    ------------------------------------------------------------------------------------------ */
 
 .mac-loader {
@@ -99,17 +100,6 @@ html[data-mac-live] nav[aria-label="Primary navigation"] {
   transform: translateY(-8px);
 }
 
-.mac-loader-hello .mac-hello {
-  width: min(210px, 52vw);
-  height: auto;
-}
-
-.mac-loader-hello .mac-hello path {
-  stroke: #1f1c18;
-  stroke-width: 5.5;
-  animation: mac-write 1.8s cubic-bezier(0.45, 0.05, 0.35, 1) 0.1s forwards;
-}
-
 .mac-loader-label {
   font-size: 10.5px;
   letter-spacing: 0.16em;
@@ -135,10 +125,6 @@ html[data-mac-live] nav[aria-label="Primary navigation"] {
   .mac-loader-inner,
   .mac-loader-fill {
     transition: none;
-  }
-  .mac-loader-hello .mac-hello path {
-    animation: none;
-    stroke-dashoffset: 0;
   }
 }
 

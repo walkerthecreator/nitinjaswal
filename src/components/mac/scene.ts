@@ -9,7 +9,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
-import { isCompact } from "./os/metrics";
+import { isCompact, restingScale } from "./os/metrics";
 import { CONTENT_WORLD_H, CONTENT_WORLD_W, PLANE_W, SCREEN_H, SCREEN_W } from "./screen";
 import { buildComputer, BULGE, OPEN_Y, REAR_Z, SCREEN_Z } from "./three/computer";
 import { buildDeskMat, buildFloppy, buildKeyboard, buildMouse, cable, coiledCord } from "./three/peripherals";
@@ -500,11 +500,8 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
     // The camera stops with the screen filling most of the view and a band of the case still
     // around it. Phones: the screen just fits the view, and the desktop takes over from there.
     if (!isCompact(width, height)) {
-      // About 82% of the height, rounded down to a whole number of device pixels per screen
-      // pixel so the desktop's bitmap type stays crisp.
-      const dpr = window.devicePixelRatio || 1;
-      const fit = Math.min((0.82 * height) / SCREEN_H, (0.9 * width) / SCREEN_W);
-      const px = Math.max(1, Math.floor(fit * dpr)) / dpr;
+      // The screen fills nearly the whole height; the live desktop uses the same scale.
+      const px = restingScale(width, height, window.devicePixelRatio || 1);
       endDistance = (byHeight * height) / (SCREEN_H * px);
     } else {
       endDistance = Math.max(byHeight, byWidth);
