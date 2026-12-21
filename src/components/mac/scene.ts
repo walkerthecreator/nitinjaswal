@@ -13,10 +13,11 @@ import { isCompact } from "./os/metrics";
 import { CONTENT_WORLD_H, CONTENT_WORLD_W, PLANE_W, SCREEN_H, SCREEN_W } from "./screen";
 import { buildComputer, BULGE, OPEN_Y, REAR_Z, SCREEN_Z } from "./three/computer";
 import { buildDeskMat, buildFloppy, buildKeyboard, buildMouse, cable, coiledCord } from "./three/peripherals";
-import { buildDesk, buildMug, buildNotepad, buildPlug } from "./three/props";
+import { buildDesk, buildLamp, buildMug, buildNotepad, buildPlug } from "./three/props";
+import { buildCandle, buildFairyLights, buildPin, buildPothos, buildStickyNote, drawChecklist, drawSun } from "./three/cozy";
 import { buildCarPlinth, buildCoaster, buildRaceCar, buildSpareTyres, buildVerticalBooks } from "./three/decor";
 import { BACK_Z as WALL_Z, buildRoom, LEFT_X, WINDOW } from "./three/room";
-import { plasticTexture } from "./three/textures";
+import { plasticTexture, woodTexture } from "./three/textures";
 
 // A real sunlit room, photographed in 360 degrees, lights the scene and fills its
 // reflections. "Lebombo" by Poly Haven, CC0.
@@ -166,13 +167,20 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   const pad = new THREE.MeshStandardMaterial({ color: "#17181b", roughness: 0.96, bumpMap: matGrain, bumpScale: 0.55 });
   const padStitch = new THREE.MeshStandardMaterial({ color: "#2b2e34", roughness: 0.9 });
 
-  const deskGrain = grain.clone();
-  deskGrain.needsUpdate = true;
+  // An oiled walnut top: long grain, a soft satin sheen that catches the window.
+  const deskGrain = woodTexture("walnut");
   deskGrain.anisotropy = anisotropy;
-  deskGrain.repeat.set(9, 4);
-  // Matte graphite finish: subtle powder-coated grain, no clearcoat.
-  const desk = new THREE.MeshStandardMaterial({ color: "#3a3d42", roughness: 0.88, metalness: 0.08, bumpMap: deskGrain, bumpScale: 0.2 });
-  const deskEdge = new THREE.MeshStandardMaterial({ color: "#2b2d31", roughness: 0.9, metalness: 0.1 });
+  deskGrain.repeat.set(1.4, 1);
+  const desk = new THREE.MeshPhysicalMaterial({
+    color: "#f0dcc4",
+    map: deskGrain,
+    bumpMap: deskGrain,
+    bumpScale: 0.25,
+    roughness: 0.52,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.42,
+  });
+  const deskEdge = new THREE.MeshStandardMaterial({ color: "#2c1d13", roughness: 0.7 });
 
   // A peacock-teal glaze.
   const glaze = new THREE.MeshPhysicalMaterial({ color: "#14707a", roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide });
@@ -286,6 +294,67 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   notepad.rotation.y = 0.32;
   scene.add(notepad);
 
+  // ------------------------------------------------------------ The cozy layer
+  // A second disk fanned out under the first.
+  const floppyB = buildFloppy();
+  floppyB.position.set(-0.405, 0, 0.1);
+  floppyB.rotation.y = 0.22;
+  floppy.position.y = 0.0034;
+  scene.add(floppyB);
+
+  // A sage enamel architect's lamp in the back corner, pooling warm light over the mug.
+  const enamel = new THREE.MeshPhysicalMaterial({ color: "#8d9a7c", roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.3 });
+  const enamelInside = new THREE.MeshStandardMaterial({ color: "#fff4df", roughness: 0.5, emissive: "#ffcf8a", emissiveIntensity: 0.35, side: THREE.BackSide });
+  const lampBrass = new THREE.MeshStandardMaterial({ color: "#c9a56a", metalness: 0.9, roughness: 0.3 });
+  const bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd9a0").multiplyScalar(2.4), toneMapped: false });
+  const lamp = buildLamp(enamel, enamelInside, lampBrass, bulb, rubber);
+  lamp.group.position.set(-0.53, 0, -0.47);
+  lamp.group.rotation.y = 0.15;
+  scene.add(lamp.group);
+  lamp.group.updateMatrixWorld(true);
+  // The lamp reports its bulb and aim in its own space.
+  const bulbAt = lamp.group.localToWorld(lamp.bulb.clone());
+  const lampAim = lamp.group.localToWorld(lamp.aim.clone());
+
+  // A golden pothos between the computer and the books, trailing across the desk.
+  const pothos = buildPothos();
+  pothos.position.set(0.335, 0, -0.43);
+  pothos.rotation.y = -0.35;
+  scene.add(pothos);
+
+  // A beeswax candle by the plinth.
+  const candle = buildCandle();
+  candle.group.position.set(0.66, 0, -0.18);
+  scene.add(candle.group);
+
+  // Warm bulbs pinned along the foot of the pegboard.
+  const boardFront = WALL_Z + 0.018 + 0.008;
+  const lights = buildFairyLights(
+    [
+      new THREE.Vector3(-0.53, 0.215, boardFront + 0.004),
+      new THREE.Vector3(-0.24, 0.2, boardFront + 0.004),
+      new THREE.Vector3(0.24, 0.2, boardFront + 0.004),
+      new THREE.Vector3(0.53, 0.215, boardFront + 0.004),
+    ],
+    0.03,
+  );
+  scene.add(lights.group);
+  for (const x of [-0.53, -0.24, 0.24, 0.53]) {
+    const pin = buildPin("#c9423a");
+    pin.position.set(x, x * x > 0.2 ? 0.215 : 0.2, boardFront);
+    scene.add(pin);
+  }
+
+  // Two sticky notes on the board: a to-do list beside the print, a doodle under the shelf.
+  const todo = buildStickyNote("#f6dd74", drawChecklist);
+  todo.position.set(-0.195, 0.435, boardFront + 0.001);
+  todo.rotation.z = 0.06;
+  scene.add(todo);
+  const doodle = buildStickyNote("#f4b6a4", drawSun, 0.046);
+  doodle.position.set(0.205, 0.455, boardFront + 0.001);
+  doodle.rotation.z = -0.09;
+  scene.add(doodle);
+
 
   scene.add(
     coiledCord(
@@ -346,6 +415,23 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
   // The photographed room does most of the fill; this adds the warm bounce off the desk.
   const bounce = new THREE.HemisphereLight("#dfe8f5", "#d9b48a", 0.2);
   scene.add(softbox, sun, sun.target, skylight, bounce);
+
+  // The desk lamp: a soft warm cone onto the corner of the desk, without shadows.
+  const lampLight = new THREE.SpotLight("#ffb866", 0.35, 1.2, 0.75, 0.85, 2);
+  lampLight.position.copy(bulbAt);
+  lampLight.target.position.copy(lampAim);
+  scene.add(lampLight, lampLight.target);
+  // The candle and the string of bulbs each add a small warm glow round themselves.
+  if (!lowPower) {
+    const candleLight = new THREE.PointLight("#ffa040", 0.04, 0.35, 2);
+    candleLight.position.copy(candle.group.position).add(candle.flameAt);
+    scene.add(candleLight);
+    for (const x of [-0.4, 0.4]) {
+      const glow = new THREE.PointLight("#ffc070", 0.025, 0.3, 2);
+      glow.position.set(x, 0.18, boardFront + 0.03);
+      scene.add(glow);
+    }
+  }
 
   // ------------------------------------------------------------ Camera
   const camera = new THREE.PerspectiveCamera(28, 1, 0.004, 20);
@@ -473,6 +559,8 @@ export function createMacScene(canvas: HTMLCanvasElement, screenCanvas: HTMLCanv
       dof.enabled = close < 0.99;
     }
     study.update(seconds);
+    lights.update(seconds);
+    candle.update(seconds);
     finish.uniforms.uTime.value = seconds;
     // Power LED glows green as the monitor powers on.
     computer.ledMaterial.emissiveIntensity = smoothstep(0.02, 0.12, progress) * 1.4;
