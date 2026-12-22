@@ -5,10 +5,11 @@ import { profile } from "@/data/portfolio";
 import { createMacScene } from "./scene";
 import { paintTexture, SCREEN_H, SCREEN_W, TEXTURE_H, TEXTURE_W, type ScreenState } from "./screen";
 import Desktop from "./os/Desktop";
-import { desktopMetrics, isCompact, type Metrics } from "./os/metrics";
+import { desktopMetrics, isCompact, restingScale, type Metrics } from "./os/metrics";
 import { PATTERNS } from "./os/patterns";
-import { Hello } from "./os/power";
 import { getSettings, subscribeSettings } from "./os/system";
+import { getHifi, subscribeHifi, toggle as toggleMusic } from "./os/hifi";
+import NowPlaying from "./os/NowPlaying";
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -110,11 +111,10 @@ export default function MacExperience() {
         setMetrics(desktopMetrics(desktop.offsetWidth, desktop.offsetHeight));
         return;
       }
-      // Bitmap fonts and pixel art only stay crisp at a whole number of device pixels per
-      // screen pixel, so snap the scale and centre the desktop where the screen will be.
+      // The same scale the camera came to rest at, centred where the screen will be.
       const at = scene.restingScreenRect();
       const dpr = window.devicePixelRatio || 1;
-      const px = Math.max(1, Math.round((at.w / SCREEN_W) * dpr)) / dpr;
+      const px = restingScale(width, height, dpr);
       const snap = (n: number) => Math.round(n * dpr) / dpr;
       rest = {
         w: SCREEN_W * px,
@@ -308,7 +308,17 @@ export default function MacExperience() {
         go(1);
       }
     };
-    const onClick = () => goal === 0 && go(1);
+    // In the wide shot a click on the speaker plays or pauses the music; anywhere else, it
+    // flies the camera in.
+    const onClick = (event: MouseEvent) => {
+      if (goal !== 0) return;
+      const box = canvas.getBoundingClientRect();
+      if (scene.pick(event.clientX - box.left, event.clientY - box.top) === "speaker") toggleMusic();
+      else go(1);
+    };
+    const showMusic = () => scene.setMusic(getHifi().playing, getHifi().volume);
+    showMusic();
+    const unsubscribeMusic = subscribeHifi(showMusic);
 
     window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -327,6 +337,7 @@ export default function MacExperience() {
       window.clearTimeout(doneTimer);
       window.clearTimeout(removeTimer);
       unsubscribe();
+      unsubscribeMusic();
       powerRef.current = null;
       observer.disconnect();
       window.removeEventListener("resize", resize);
@@ -353,12 +364,11 @@ export default function MacExperience() {
           {metrics && <Desktop metrics={metrics} active={active} onPower={(to) => powerRef.current?.(to)} />}
         </div>
 
+        {!active && <NowPlaying />}
+
         {!hideLoader && (
           <div className={`mac-loader${loadDone ? " is-done" : ""}`} role="status" aria-live="polite" aria-label="Getting system ready">
             <div className="mac-loader-inner">
-              <div className="mac-loader-hello">
-                <Hello />
-              </div>
               <p className="mac-loader-label">Getting system ready</p>
               <div className="mac-loader-track" aria-hidden="true">
                 <div className="mac-loader-fill" style={{ width: `${Math.round(loadProgress * 100)}%` }} />

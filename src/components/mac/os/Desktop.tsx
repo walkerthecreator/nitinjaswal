@@ -7,7 +7,7 @@ import { ArrowCursor, CassetteIcon, FolderIcon, GlobeIcon, TrashIcon, WatchCurso
 import { u, type Metrics } from "./metrics";
 import Window, { type WindowFrame } from "./Window";
 import Browser from "./Browser";
-import TapeDeckView from "./TapeDeckView";
+import HifiView from "./HifiView";
 import { AlarmClockView, alarmTime, CalendarView, DEFAULT_ALARM, ringAlarm, type Alarm } from "./accessories";
 import { CalculatorView, ControlPanelView, KeyCapsView, NotePadView } from "./desk";
 import { PATTERNS, patternUrl } from "./patterns";
@@ -29,7 +29,7 @@ const SIZE: Record<Kind, [number, number]> = {
   contact: [272, 150],
   message: [316, 276],
   browser: [BROWSER_WIN.w, BROWSER_WIN.h],
-  tape: [232, 192],
+  tape: [300, 308],
   clock: [214, 92],
   calendar: [196, 198],
   calculator: [118, 166],
@@ -47,7 +47,7 @@ const TITLES: Partial<Record<Kind, string>> = {
   contact: "Contact",
   message: "New Message",
   browser: "Voyager",
-  tape: "Tape Deck",
+  tape: "Hi-Fi",
   clock: "Alarm Clock",
   calendar: "Calendar",
   calculator: "Calculator",
@@ -495,9 +495,9 @@ export default function Desktop({ metrics: m, active, onPower }: DesktopProps) {
         { label: "Calculator", action: () => open("calculator") },
         { label: "Calendar", action: () => open("calendar") },
         { label: "Control Panel", action: () => open("control") },
+        { label: "Hi-Fi", action: () => open("tape") },
         { label: "Key Caps", action: () => open("keycaps") },
         { label: "Note Pad", action: () => open("notepad") },
-        { label: "Tape Deck", action: () => open("tape") },
       ],
     },
     {
@@ -749,7 +749,7 @@ export default function Desktop({ metrics: m, active, onPower }: DesktopProps) {
       case "tape":
         return (
           <Window key={win.id} {...common}>
-            <TapeDeckView />
+            <HifiView />
           </Window>
         );
       case "about":

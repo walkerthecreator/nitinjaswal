@@ -56,7 +56,7 @@ export const ICONS = [
   { id: "experience", label: "Experience", y: 90, kind: "folder" },
   { id: "contact", label: "Contact", y: 152, kind: "folder" },
   { id: "voyager", label: "Voyager", y: 214, kind: "globe" },
-  { id: "tape", label: "Tape Deck", y: 276, kind: "cassette" },
+  { id: "tape", label: "Hi-Fi", y: 276, kind: "cassette" },
   { id: "trash", label: "Trash", y: 344, kind: "trash" },
 ] as const;
 export const ICON_X = 594;
