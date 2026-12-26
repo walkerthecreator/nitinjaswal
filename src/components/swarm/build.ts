@@ -22,9 +22,10 @@ const ROLE_DROP = NAME_START + 360;
 const ROLE_DRAG = ROLE_DROP + 180;
 const ROLE_SET = ROLE_DRAG + 400;
 const SUMMARY_START = NAME_START + 900;
-const WORD = 34;
+const WORD = 30;
 const LINKS_START = SUMMARY_START + 420;
-const LINK_GAP = 170;
+const LINK_GAP = 110;
+const BLOCK_GAP = 95;
 const FADE = 700;
 const COLOR_MS = 600;
 
@@ -83,7 +84,7 @@ class Path {
 }
 
 export type Stage = {
-  hero: HTMLElement;
+  root: HTMLElement;
   canvas: HTMLCanvasElement;
   lockup: HTMLElement;
   avatar: HTMLElement;
@@ -91,6 +92,7 @@ export type Stage = {
   role: HTMLElement;
   words: HTMLElement[];
   links: HTMLElement[];
+  blocks: HTMLElement[]; // everything below the header
   frame: HTMLElement;
   guide: HTMLElement;
   cursors: HTMLElement[];
@@ -104,7 +106,7 @@ function parseColor(value: string): Rgb {
 const blend = (a: Rgb, b: Rgb, u: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * u)).join(",")})`;
 
 export function createBuild(stage: Stage) {
-  const { hero, canvas, lockup, avatar, name, role, words, links, frame, guide, cursors } = stage;
+  const { root, canvas, lockup, avatar, name, role, words, links, blocks, frame, guide, cursors } = stage;
   const ctx = canvas.getContext("2d")!;
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -125,14 +127,14 @@ export function createBuild(stage: Stage) {
   let color = 0;
   let over = false;
 
-  const inHero = (el: HTMLElement) => {
+  const inRoot = (el: HTMLElement) => {
     const a = el.getBoundingClientRect();
-    const b = hero.getBoundingClientRect();
+    const b = root.getBoundingClientRect();
     return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
   };
 
   const measure = () => {
-    size = { w: hero.clientWidth, h: hero.clientHeight };
+    size = { w: root.clientWidth, h: canvas.clientHeight };
     const ratio = Math.min(3, window.devicePixelRatio || 1);
     canvas.width = Math.round(size.w * ratio);
     canvas.height = Math.round(size.h * ratio);
@@ -140,7 +142,7 @@ export function createBuild(stage: Stage) {
   };
 
   const readColors = () => {
-    const ink = parseColor(getComputedStyle(hero).color);
+    const ink = parseColor(getComputedStyle(root).color);
     tints = [LIGHT, ink].flatMap((to) =>
       cursors.map((cursor) => {
         const from = parseColor(getComputedStyle(cursor).color);
@@ -152,11 +154,11 @@ export function createBuild(stage: Stage) {
   const plan = () => {
     const rand = random(26);
     role.style.transform = "";
-    const lock = inHero(lockup);
-    const disc = inHero(avatar);
-    const roleBox = inHero(role);
-    const wordBoxes = words.map(inHero);
-    const linkBoxes = links.map(inHero);
+    const lock = inRoot(lockup);
+    const disc = inRoot(avatar);
+    const roleBox = inRoot(role);
+    const wordBoxes = words.map(inRoot);
+    const linkBoxes = links.map(inRoot);
     const pitch = disc.w / SIZE;
     const pad = Math.min(18, lock.x - 6);
     box = { x: lock.x - pad, y: lock.y - pad, w: lock.w + pad * 2, h: lock.h + pad * 2 };
@@ -211,12 +213,12 @@ export function createBuild(stage: Stage) {
     });
 
     // Claude writes the first name while Codex writes the last.
-    const origin = hero.getBoundingClientRect();
-    const blocks = textBlocks(name);
+    const origin = root.getBoundingClientRect();
+    const pixels = textBlocks(name);
     const surname = (name.textContent ?? "").indexOf(" ") + 1;
     const writtenAt = (letter: number) => NAME_START + (letter < surname ? letter : letter - surname) * LETTER;
     const letters = new Map<number, { x: number; y: number }>();
-    blocks.forEach(({ x, y, size: side, letter }) => {
+    pixels.forEach(({ x, y, size: side, letter }) => {
       const agent = letter < surname ? 0 : 1;
       const spot = letters.get(letter);
       letters.set(letter, { x: Math.max(spot?.x ?? 0, x - origin.left), y: Math.max(spot?.y ?? 0, y - origin.top) });
@@ -258,7 +260,15 @@ export function createBuild(stage: Stage) {
       paths[i % 2 ? 2 : 1].to(t, link.x + link.w * 0.6, link.y + link.h * 0.6).hold(t + 60);
     });
 
-    const leave = Math.max(summaryEnd, LINKS_START + links.length * LINK_GAP) + 80;
+    // Then all three drop in whatever else is on screen.
+    const blocksStart = Math.max(summaryEnd, LINKS_START + links.length * LINK_GAP) + 60;
+    const onScreen = blocks.map(inRoot).filter((block) => block.y < size.h - 40);
+    onScreen.forEach((block, i) => {
+      const t = blocksStart + i * BLOCK_GAP;
+      paths[i % 3].to(t, block.x + block.w * [0.3, 0.9, 0.6][i % 3], block.y + Math.min(block.h * 0.7, 60)).hold(t + 60);
+    });
+
+    const leave = blocksStart + onScreen.length * BLOCK_GAP + 120;
     claude.hold(leave).to(leave + 620, -140, size.h * 0.4);
     codex.hold(leave).to(leave + 620, size.w + 60, size.h * 0.55);
     figma.hold(leave).to(leave + 620, size.w * 0.72, -60);
@@ -285,6 +295,14 @@ export function createBuild(stage: Stage) {
         { t: LINKS_START + i * LINK_GAP, run: show(link, i % 2 ? 2 : 1) },
         { t: LINKS_START + i * LINK_GAP + 360, run: () => delete link.dataset.by },
       ]),
+      ...blocks.flatMap((block, i) =>
+        i < onScreen.length
+          ? [
+              { t: blocksStart + i * BLOCK_GAP, run: show(block, i % 3) },
+              { t: blocksStart + i * BLOCK_GAP + 300, run: () => delete block.dataset.by },
+            ]
+          : [{ t: leave, run: show(block) }],
+      ),
       { t: leave, run: () => delete frame.dataset.on },
     ].sort((a, b) => a.t - b.t);
     guide.style.left = `${roleBox.x - 0.5}px`;
@@ -340,7 +358,7 @@ export function createBuild(stage: Stage) {
   };
 
   const clearMarks = () =>
-    [frame, guide, avatar, role, ...words, ...links].forEach((el) => {
+    [frame, guide, avatar, role, ...words, ...links, ...blocks].forEach((el) => {
       delete el.dataset.on;
       delete el.dataset.by;
     });
@@ -349,7 +367,7 @@ export function createBuild(stage: Stage) {
     cancelAnimationFrame(raf);
     raf = 0;
     playing = false;
-    hero.dataset.state = "done";
+    root.dataset.state = "done";
     role.style.transform = "";
     avatar.style.transform = "";
     clearMarks();
@@ -388,7 +406,7 @@ export function createBuild(stage: Stage) {
     readColors();
     plan();
     if (calm.matches) return finish();
-    hero.dataset.state = "build";
+    root.dataset.state = "build";
     playing = true;
     time = 0;
     last = performance.now();
@@ -414,7 +432,7 @@ export function createBuild(stage: Stage) {
 
   const skip = () => playing && finish();
   const relayout = () => {
-    if (hero.clientWidth === size.w && hero.clientHeight === size.h) return;
+    if (root.clientWidth === size.w && canvas.clientHeight === size.h) return;
     if (playing) finish();
     measure();
     plan();
@@ -426,7 +444,7 @@ export function createBuild(stage: Stage) {
   const skipOn = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
 
   play();
-  resizes.observe(hero);
+  resizes.observe(root);
   themes.observe(document.documentElement, { attributeFilter: ["class"] });
   avatar.addEventListener("pointerenter", hover);
   avatar.addEventListener("pointerleave", hover);

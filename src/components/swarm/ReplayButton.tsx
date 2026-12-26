@@ -1,6 +1,6 @@
 "use client";
 
-import { REPLAY } from "./SwarmHero";
+import { REPLAY } from "./SwarmStage";
 
 export default function ReplayButton() {
   const replay = () => {

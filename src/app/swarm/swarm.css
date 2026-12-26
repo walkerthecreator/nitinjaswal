@@ -1,5 +1,6 @@
 /* Styles for the /swarm route. Scoped to .swarm-root so they don't leak once loaded. */
 
+/* One narrow column in the middle of the page. Everything in it starts on the same left edge. */
 .swarm-root {
   --paper: #fafafa;
   --ink: #0f0f0f;
@@ -8,11 +9,15 @@
   --claude: #d97757;
   --codex: #10a37f;
   --figma: #a259ff;
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  padding: clamp(72px, 15vh, 150px) max(20px, calc(50% - 320px)) 120px;
   background: var(--paper);
   color: var(--ink);
-  text-align: center;
   font-size: 16px;
   line-height: 1.5;
+  letter-spacing: -0.01em;
   overflow-x: clip;
 }
 
@@ -26,63 +31,69 @@
 html:has(.swarm-root) body { background: #fafafa; }
 html.dark:has(.swarm-root) body { background: #0b0b0b; }
 
-.swarm-root :is(a, button) { color: inherit; }
-.swarm-root :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
-.swarm-root section { padding: 0 20px; margin-top: clamp(120px, 18vh, 200px); }
+.swarm-root > canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100svh; pointer-events: none; }
 
-/* One block of Geist Pixel is 0.038em, so type is sized in whole blocks to stay sharp. */
-.swarm-root :is(h1, h2) { font-family: var(--font-geist-pixel); font-weight: 500; font-size: calc(var(--block) / 0.038); letter-spacing: calc(var(--block) * -1); line-height: 1; font-kerning: none; }
-.swarm-root h2 { --block: 1.5px; margin-bottom: 48px; }
-
-/* First screen. */
-.swarm-hero {
-  --block: 4px;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100svh;
-  padding: 60px 20px 84px;
-  overflow: clip;
-}
-/* The unlit dots, fading out towards the edges. */
-.swarm-hero::before {
+/* The artboard's dots. They only show while the agents are at work. */
+.swarm-root::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0;
-  background: radial-gradient(circle, var(--ink) 0 0.6px, transparent 1.1px) center / 6px 6px;
-  opacity: 0.16;
-  -webkit-mask-image: radial-gradient(ellipse 60% 60%, #000, transparent);
-  mask-image: radial-gradient(ellipse 60% 60%, #000, transparent);
+  inset: 0 0 auto;
+  height: 100svh;
+  background: radial-gradient(circle, var(--ink) 0 0.6px, transparent 1.1px) center / 8px 8px;
+  opacity: 0.18;
+  transition: opacity 1s;
 }
-.swarm-hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.swarm-root[data-state="done"]::before { opacity: 0; }
 
-.swarm-lockup { display: flex; align-items: center; gap: calc(var(--block) * 8); text-align: left; }
-/* The letters have two empty blocks before them; pulled back so the N lines up with the role. */
-.swarm-lockup h1 { margin-left: calc(var(--block) * -2); white-space: nowrap; }
-.swarm-lockup p { width: fit-content; margin-top: calc(var(--block) * 2); font-size: clamp(16px, calc(var(--block) * 5), 20px); line-height: 1.3; letter-spacing: -0.01em; color: var(--quiet); }
-.swarm-avatar { flex: none; width: calc(var(--block) * 36); aspect-ratio: 1; border-radius: 50%; background: var(--disc); transform-origin: 0 0; }
+.swarm-root :is(a, button) { color: inherit; }
+.swarm-root :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 2px; }
 
-.swarm-summary { max-width: 34ch; margin-top: 48px; font-size: clamp(19px, 1.8vw, 23px); line-height: 1.45; letter-spacing: -0.015em; text-wrap: balance; }
-.swarm-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin-top: 28px; color: var(--quiet); font-size: 15px; }
+/* One block of Geist Pixel is 0.038em, so type is sized in whole blocks to stay sharp. */
+.swarm-root :is(h1, h2) { font-family: var(--font-geist-pixel); font-weight: 500; font-size: calc(var(--block) / 0.038); letter-spacing: calc(var(--block) * -1); line-height: 1; font-kerning: none; }
+.swarm-root h1 { --block: 2px; margin-left: calc(var(--block) * -2); white-space: nowrap; }
+.swarm-root h2 { --block: 1px; margin-left: calc(var(--block) * -2); margin-bottom: 20px; }
+.swarm-root h3 { font-weight: 500; }
+.swarm-root section { margin-top: 88px; }
+
+.swarm-lockup { display: flex; align-items: center; gap: 20px; width: fit-content; }
+.swarm-lockup p { width: fit-content; margin-top: 4px; color: var(--quiet); line-height: 1.3; }
+.swarm-avatar { flex: none; width: 72px; aspect-ratio: 1; border-radius: 50%; background: var(--disc); transform-origin: 0 0; }
+
+.swarm-summary { margin-top: 36px; font-size: 20px; line-height: 1.5; letter-spacing: -0.015em; text-wrap: pretty; }
+.swarm-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 18px; color: var(--quiet); }
 .swarm-links a { padding: 8px 0; transition: color 0.2s; }
 .swarm-links a:hover { color: var(--ink); }
 
-/* Hidden until an agent puts them down. If the script never starts, they show up by themselves. */
-.swarm-hero :is(h1, p, a, [data-part="word"], .swarm-avatar) { visibility: hidden; animation: swarm-show 0s 6s forwards; }
-.swarm-hero[data-state="build"] * { animation: none; }
-.swarm-hero[data-state="build"] [data-on],
-.swarm-hero[data-state="done"] * { visibility: visible; animation: none; }
+.swarm-work li > * { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 32px; align-items: center; padding: 16px 0; }
+.swarm-work p { max-width: 42ch; color: var(--quiet); text-wrap: pretty; }
+/* Like the avatar, the screenshots wait in grey and take on their colour under the pointer. */
+.swarm-work img { width: 100%; aspect-ratio: 21 / 10; object-fit: cover; object-position: top; border-radius: 6px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); filter: grayscale(1); transition: filter 0.5s; }
+.swarm-work li:hover img, .swarm-work a:focus-visible img { filter: none; }
+
+.swarm-experience li { display: flex; justify-content: space-between; gap: 24px; padding: 10px 0; }
+.swarm-experience p { color: var(--quiet); }
+.swarm-experience li > p { flex: none; font-variant-numeric: tabular-nums; }
+
+.swarm-stack { color: var(--quiet); text-wrap: pretty; }
+
+.swarm-root footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin-top: 88px; }
+.swarm-root footer button { color: var(--quiet); transition: color 0.2s; }
+.swarm-root footer button:hover { color: var(--ink); }
+
+/* Hidden until an agent puts it down. If the script never starts, it shows up by itself. */
+.swarm-root :is([data-part="avatar"], [data-part="name"], [data-part="role"], [data-part="word"], [data-part="link"], [data-part="block"]) { visibility: hidden; animation: swarm-show 0s 6s forwards; }
+.swarm-root[data-state="build"] [data-part] { animation: none; }
+.swarm-root[data-state="build"] [data-part][data-on],
+.swarm-root[data-state="done"] [data-part] { visibility: visible; animation: none; }
 @keyframes swarm-show { to { visibility: visible; } }
 
 /* A selection box in the colour of the agent holding the element. */
-.swarm-hero [data-by] { outline: 1.5px solid var(--by); outline-offset: 5px; }
-.swarm-hero [data-by="claude"] { --by: var(--claude); }
-.swarm-hero [data-by="codex"] { --by: var(--codex); }
-.swarm-hero [data-by="figma"] { --by: var(--figma); }
+.swarm-root [data-by] { outline: 1.5px solid var(--by); outline-offset: 5px; }
+.swarm-root [data-part="block"][data-by] { outline-offset: -1px; }
+.swarm-root [data-by="claude"] { --by: var(--claude); }
+.swarm-root [data-by="codex"] { --by: var(--codex); }
+.swarm-root [data-by="figma"] { --by: var(--figma); }
 
 .swarm-frame { position: absolute; top: 0; left: 0; pointer-events: none; border: 1.5px solid var(--figma); opacity: 0; transition: opacity 0.4s; }
 .swarm-frame[data-on] { opacity: 1; transition: none; }
@@ -102,7 +113,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-guide[data-on] { opacity: 1; transition: none; }
 
 .swarm-cursor { position: absolute; top: 0; left: 0; display: none; pointer-events: none; will-change: transform; }
-.swarm-hero[data-state="build"] .swarm-cursor { display: block; }
+.swarm-root[data-state="build"] .swarm-cursor { display: block; }
 .swarm-cursor[data-agent="claude"] { --by: var(--claude); }
 .swarm-cursor[data-agent="codex"] { --by: var(--codex); }
 .swarm-cursor[data-agent="figma"] { --by: var(--figma); }
@@ -111,54 +122,30 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-cursor span { position: absolute; top: 17px; left: 13px; padding: 3px 9px; border-radius: 99px; background: var(--by); color: #0f0f0f; font-size: 13px; font-weight: 500; line-height: 18px; }
 .swarm-cursor[data-flip] span { left: auto; right: 13px; }
 
-.swarm-work { display: grid; gap: 72px 40px; max-width: 960px; margin: 0 auto; }
-.swarm-work h3 { margin-top: 20px; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
-.swarm-work p { max-width: 40ch; margin: 4px auto 0; color: var(--quiet); font-size: 15px; text-wrap: balance; }
-.swarm-work a { display: block; }
-
-.swarm-shot { --x: 50%; --y: 50%; position: relative; aspect-ratio: 21 / 10; overflow: hidden; border-radius: 4px; }
-.swarm-shot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.swarm-shot img { object-fit: cover; object-position: top; clip-path: circle(0 at var(--x) var(--y)); transition: clip-path 0.7s cubic-bezier(0.3, 0, 0.1, 1); }
-.swarm-shot:hover img, .swarm-shot[data-open] img, a:focus-visible .swarm-shot img { clip-path: circle(130% at var(--x) var(--y)); }
-
-.swarm-experience { display: grid; gap: 32px; }
-.swarm-experience h3 { font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
-.swarm-experience p { color: var(--quiet); font-size: 15px; text-wrap: balance; }
-
-.swarm-stack { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; max-width: 620px; margin: 0 auto; font-size: 18px; letter-spacing: -0.01em; }
-
-.swarm-footer { display: flex; flex-direction: column; align-items: center; padding: clamp(140px, 22vh, 240px) 20px 120px; }
-.swarm-footer p { max-width: 28ch; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.35; letter-spacing: -0.02em; text-wrap: balance; }
-.swarm-footer a { margin-top: 32px; padding: 12px 24px; border-radius: 99px; background: var(--ink); color: var(--paper); font-weight: 500; }
-.swarm-footer button { margin-top: 40px; padding: 10px; color: var(--quiet); font-size: 15px; transition: color 0.2s; }
-.swarm-footer button:hover { color: var(--ink); }
-
-@media (max-width: 900px) {
-  .swarm-hero { --block: 3px; }
-}
-
-@media (max-width: 680px) {
-  .swarm-hero { --block: 1.5px; }
-  .swarm-lockup { gap: calc(var(--block) * 11); }
-  .swarm-avatar { width: calc(var(--block) * 40); }
+@media (max-width: 560px) {
+  .swarm-root h1 { --block: 1.5px; }
+  .swarm-lockup { gap: 16px; }
+  .swarm-avatar { width: 60px; }
+  .swarm-summary { font-size: 19px; }
+  .swarm-work li > * { grid-template-columns: minmax(0, 1fr) 104px; gap: 20px; align-items: start; }
+  .swarm-work img { margin-top: 5px; }
+  .swarm-experience li { display: block; }
 }
 
 @media (max-width: 360px) {
-  .swarm-hero { --block: 1.25px; }
+  .swarm-root h1 { --block: 1.25px; }
 }
 
-@media (min-width: 768px) {
-  .swarm-work { grid-template-columns: 1fr 1fr; }
+@media (hover: none) {
+  .swarm-work img { filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .swarm-hero * { visibility: visible; animation: none; }
-  .swarm-shot img { transition: none; }
+  .swarm-root [data-part] { visibility: visible; animation: none; }
 }
 
-/* Without JavaScript there is no canvas to draw the avatar or the screenshots. */
+/* Without JavaScript there is no canvas to draw the avatar. */
 @media (scripting: none) {
-  .swarm-hero * { visibility: visible; animation: none; }
-  .swarm-avatar { display: none; }
-  .swarm-shot img { clip-path: none; }
+  .swarm-root [data-part] { visibility: visible; animation: none; }
+  .swarm-root::before, .swarm-avatar { display: none; }
 }
