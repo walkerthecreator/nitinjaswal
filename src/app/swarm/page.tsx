@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
-import DotHeading from "@/components/swarm/DotHeading";
+import localFont from "next/font/local";
 import DotImage from "@/components/swarm/DotImage";
 import ReplayButton from "@/components/swarm/ReplayButton";
 import SwarmHero from "@/components/swarm/SwarmHero";
 import { profile, projects, skills, workExperiences } from "@/data/portfolio";
 import "./swarm.css";
+
+const geistPixel = localFont({
+  src: "../../components/swarm/fonts/GeistPixel-Square.woff2",
+  variable: "--font-geist-pixel",
+  weight: "500",
+});
 
 export const metadata: Metadata = {
   title: "Nitin Jaswal · Swarm",
@@ -18,13 +24,11 @@ const firstSentence = (text: string) => text.split(/(?<=\.) /)[0];
 
 export default function SwarmPage() {
   return (
-    <main className="swarm-root">
+    <main className={`${geistPixel.variable} swarm-root`}>
       <SwarmHero />
 
-      <p className="swarm-summary">{profile.summary}</p>
-
       <section aria-labelledby="work">
-        <DotHeading id="work">Work</DotHeading>
+        <h2 id="work">Work</h2>
         <ul className="swarm-work">
           {projects.map((project) => {
             const body = (
@@ -54,7 +58,7 @@ export default function SwarmPage() {
       </section>
 
       <section aria-labelledby="experience">
-        <DotHeading id="experience">Experience</DotHeading>
+        <h2 id="experience">Experience</h2>
         <ol className="swarm-experience">
           {workExperiences.map((work) => (
             <li key={work.date}>
@@ -66,7 +70,7 @@ export default function SwarmPage() {
       </section>
 
       <section aria-labelledby="stack">
-        <DotHeading id="stack">Stack</DotHeading>
+        <h2 id="stack">Stack</h2>
         <ul className="swarm-stack">
           {skills.map((skill) => (
             <li key={skill.title}>{skill.title}</li>

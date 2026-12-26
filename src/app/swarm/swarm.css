@@ -4,6 +4,7 @@
   --paper: #fafafa;
   --ink: #0f0f0f;
   --quiet: #6b6b6b;
+  --disc: #0f0f0f;
   --claude: #d97757;
   --codex: #10a37f;
   --figma: #a259ff;
@@ -19,6 +20,7 @@
   --paper: #0b0b0b;
   --ink: #f2f2f2;
   --quiet: #8f8f8f;
+  --disc: #181818;
 }
 
 html:has(.swarm-root) body { background: #fafafa; }
@@ -28,9 +30,13 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-root :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
 .swarm-root section { padding: 0 20px; margin-top: clamp(120px, 18vh, 200px); }
 
-/* First screen. --p is the pitch of the grid every dot sits on. */
+/* One block of Geist Pixel is 0.038em, so type is sized in whole blocks to stay sharp. */
+.swarm-root :is(h1, h2) { font-family: var(--font-geist-pixel); font-weight: 500; font-size: calc(var(--block) / 0.038); letter-spacing: calc(var(--block) * -1); line-height: 1; font-kerning: none; }
+.swarm-root h2 { --block: 1.5px; margin-bottom: 48px; }
+
+/* First screen. */
 .swarm-hero {
-  --p: max(1.6px, min(5.6px, (100vw - 40px) / var(--cols), (100svh - 236px) / var(--rows)));
+  --block: 4px;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -38,36 +44,38 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
   align-items: center;
   justify-content: center;
   min-height: 100svh;
-  padding: 28px 20px 84px;
+  padding: 60px 20px 84px;
   overflow: clip;
 }
-
-.swarm-hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.swarm-hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-
-.swarm-screen { position: relative; width: calc(var(--p) * var(--cols)); height: calc(var(--p) * var(--rows)); flex: none; }
-/* The unlit dots, on the same grid, fading out towards the edges. */
-.swarm-screen::before {
+/* The unlit dots, fading out towards the edges. */
+.swarm-hero::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(var(--p) * -60) calc(var(--p) * -120);
-  background: radial-gradient(circle, var(--ink) 0 calc(var(--p) * 0.13), transparent calc(var(--p) * 0.13 + 0.5px)) 0 0 / var(--p) var(--p);
-  opacity: 0.2;
-  -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent);
-  mask-image: radial-gradient(closest-side, #000 20%, transparent);
+  inset: 0;
+  background: radial-gradient(circle, var(--ink) 0 0.6px, transparent 1.1px) center / 6px 6px;
+  opacity: 0.16;
+  -webkit-mask-image: radial-gradient(ellipse 60% 60%, #000, transparent);
+  mask-image: radial-gradient(ellipse 60% 60%, #000, transparent);
 }
+.swarm-hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-.swarm-role { margin-top: 26px; font-size: 18px; letter-spacing: -0.01em; }
-.swarm-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin-top: 6px; color: var(--quiet); font-size: 15px; }
+.swarm-lockup { display: flex; align-items: center; gap: calc(var(--block) * 8); text-align: left; }
+/* The letters have two empty blocks before them; pulled back so the N lines up with the role. */
+.swarm-lockup h1 { margin-left: calc(var(--block) * -2); white-space: nowrap; }
+.swarm-lockup p { width: fit-content; margin-top: calc(var(--block) * 2); font-size: clamp(16px, calc(var(--block) * 5), 20px); line-height: 1.3; letter-spacing: -0.01em; color: var(--quiet); }
+.swarm-avatar { flex: none; width: calc(var(--block) * 36); aspect-ratio: 1; border-radius: 50%; background: var(--disc); transform-origin: 0 0; }
+
+.swarm-summary { max-width: 34ch; margin-top: 48px; font-size: clamp(19px, 1.8vw, 23px); line-height: 1.45; letter-spacing: -0.015em; text-wrap: balance; }
+.swarm-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin-top: 28px; color: var(--quiet); font-size: 15px; }
 .swarm-links a { padding: 8px 0; transition: color 0.2s; }
 .swarm-links a:hover { color: var(--ink); }
 
 /* Hidden until an agent puts them down. If the script never starts, they show up by themselves. */
-.swarm-hero :is(.swarm-role, .swarm-links a) { visibility: hidden; animation: swarm-show 0s 6s forwards; }
-.swarm-hero[data-state="build"] :is(.swarm-role, .swarm-links a) { animation: none; }
-.swarm-hero[data-state="build"] :is(.swarm-role, .swarm-links a)[data-on],
-.swarm-hero[data-state="done"] :is(.swarm-role, .swarm-links a) { visibility: visible; animation: none; }
+.swarm-hero :is(h1, p, a, [data-part="word"], .swarm-avatar) { visibility: hidden; animation: swarm-show 0s 6s forwards; }
+.swarm-hero[data-state="build"] * { animation: none; }
+.swarm-hero[data-state="build"] [data-on],
+.swarm-hero[data-state="done"] * { visibility: visible; animation: none; }
 @keyframes swarm-show { to { visibility: visible; } }
 
 /* A selection box in the colour of the agent holding the element. */
@@ -76,7 +84,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-hero [data-by="codex"] { --by: var(--codex); }
 .swarm-hero [data-by="figma"] { --by: var(--figma); }
 
-.swarm-frame { position: absolute; top: 0; left: 0; border: 1.5px solid var(--figma); opacity: 0; transition: opacity 0.4s; }
+.swarm-frame { position: absolute; top: 0; left: 0; pointer-events: none; border: 1.5px solid var(--figma); opacity: 0; transition: opacity 0.4s; }
 .swarm-frame[data-on] { opacity: 1; transition: none; }
 .swarm-frame::before {
   /* Four corner handles. */
@@ -90,7 +98,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
   background-repeat: no-repeat;
 }
 
-.swarm-guide { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--figma); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+.swarm-guide { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--figma); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
 .swarm-guide[data-on] { opacity: 1; transition: none; }
 
 .swarm-cursor { position: absolute; top: 0; left: 0; display: none; pointer-events: none; will-change: transform; }
@@ -102,11 +110,6 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-cursor svg { stroke: var(--paper); overflow: visible; }
 .swarm-cursor span { position: absolute; top: 17px; left: 13px; padding: 3px 9px; border-radius: 99px; background: var(--by); color: #0f0f0f; font-size: 13px; font-weight: 500; line-height: 18px; }
 .swarm-cursor[data-flip] span { left: auto; right: 13px; }
-
-.swarm-summary { max-width: 30ch; margin: 80px auto 0; padding: 0 20px; box-sizing: content-box; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.35; letter-spacing: -0.02em; text-wrap: balance; }
-
-.swarm-heading { margin-bottom: 56px; }
-.swarm-heading svg { height: 28px; margin: 0 auto; fill: currentColor; }
 
 .swarm-work { display: grid; gap: 72px 40px; max-width: 960px; margin: 0 auto; }
 .swarm-work h3 { margin-top: 20px; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
@@ -130,19 +133,32 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-footer button { margin-top: 40px; padding: 10px; color: var(--quiet); font-size: 15px; transition: color 0.2s; }
 .swarm-footer button:hover { color: var(--ink); }
 
+@media (max-width: 900px) {
+  .swarm-hero { --block: 3px; }
+}
+
+@media (max-width: 680px) {
+  .swarm-hero { --block: 1.5px; }
+  .swarm-lockup { gap: calc(var(--block) * 11); }
+  .swarm-avatar { width: calc(var(--block) * 40); }
+}
+
+@media (max-width: 360px) {
+  .swarm-hero { --block: 1.25px; }
+}
+
 @media (min-width: 768px) {
   .swarm-work { grid-template-columns: 1fr 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .swarm-hero :is(.swarm-role, .swarm-links a) { visibility: visible; }
+  .swarm-hero * { visibility: visible; animation: none; }
   .swarm-shot img { transition: none; }
 }
 
-/* Without JavaScript there is no canvas to draw the name or the screenshots. */
+/* Without JavaScript there is no canvas to draw the avatar or the screenshots. */
 @media (scripting: none) {
-  .swarm-hero h1 { position: static; width: auto; height: auto; clip-path: none; font-size: 40px; }
-  .swarm-screen { display: none; }
-  .swarm-hero :is(.swarm-role, .swarm-links a) { visibility: visible; }
+  .swarm-hero * { visibility: visible; animation: none; }
+  .swarm-avatar { display: none; }
   .swarm-shot img { clip-path: none; }
 }

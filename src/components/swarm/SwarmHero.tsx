@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { profile } from "@/data/portfolio";
-import { AGENTS, SCREEN_COLS, SCREEN_ROWS, createBuild } from "./build";
+import { AGENTS, createBuild } from "./build";
 
 const LABELS = { claude: "Claude", codex: "Codex", figma: "Figma" };
 
@@ -24,35 +24,54 @@ export default function SwarmHero() {
     const find = (name: string) => hero.querySelector<HTMLElement>(`[data-part="${name}"]`)!;
     const all = (name: string) => [...hero.querySelectorAll<HTMLElement>(`[data-part="${name}"]`)];
 
-    const build = createBuild({
-      hero,
-      canvas: hero.querySelector("canvas")!,
-      screen: find("screen"),
-      frame: find("frame"),
-      guide: find("guide"),
-      role: find("role"),
-      links: all("link"),
-      cursors: all("cursor"),
+    const name = find("name");
+    let build: ReturnType<typeof createBuild> | undefined;
+    let gone = false;
+    const replay = () => build?.play();
+
+    // The name is built from the letters themselves, so its typeface has to be there first.
+    const { fontWeight, fontFamily } = getComputedStyle(name);
+    const font = document.fonts.load(`${fontWeight} 32px ${fontFamily}`, profile.name).catch(() => {});
+    const patience = new Promise((resolve) => setTimeout(resolve, 1500));
+    Promise.race([font, patience]).then(() => {
+      if (gone) return;
+      build = createBuild({
+        hero,
+        canvas: hero.querySelector("canvas")!,
+        lockup: find("lockup"),
+        avatar: find("avatar"),
+        name,
+        role: find("role"),
+        words: all("word"),
+        links: all("link"),
+        frame: find("frame"),
+        guide: find("guide"),
+        cursors: all("cursor"),
+      });
     });
-    window.addEventListener(REPLAY, build.play);
+    window.addEventListener(REPLAY, replay);
     return () => {
-      window.removeEventListener(REPLAY, build.play);
-      build.destroy();
+      gone = true;
+      window.removeEventListener(REPLAY, replay);
+      build?.destroy();
     };
   }, []);
 
   return (
-    <header
-      ref={heroRef}
-      className="swarm-hero"
-      style={{ "--cols": SCREEN_COLS, "--rows": SCREEN_ROWS } as React.CSSProperties}
-    >
-      <h1>{profile.name}</h1>
-      <div data-part="screen" className="swarm-screen" role="img" aria-label={`Portrait of ${profile.name}, drawn in dots`}>
-        <div data-part="frame" className="swarm-frame" />
+    <header ref={heroRef} className="swarm-hero">
+      <div data-part="lockup" className="swarm-lockup">
+        <div data-part="avatar" className="swarm-avatar" role="img" aria-label={`${profile.name} against the sun, drawn in dots`} />
+        <div>
+          <h1 data-part="name">{profile.name}</h1>
+          <p data-part="role">{profile.role}</p>
+        </div>
       </div>
-      <p data-part="role" className="swarm-role">
-        {profile.role}
+      <p className="swarm-summary">
+        {profile.summary.split(" ").map((word, i) => (
+          <Fragment key={i}>
+            <span data-part="word">{word}</span>{" "}
+          </Fragment>
+        ))}
       </p>
       <nav aria-label="Contact" className="swarm-links">
         {links.map(({ label, href }) => (
@@ -67,6 +86,7 @@ export default function SwarmHero() {
         ))}
       </nav>
 
+      <div data-part="frame" className="swarm-frame" />
       <canvas aria-hidden="true" />
       <div data-part="guide" className="swarm-guide" />
       {AGENTS.map((agent) => (
