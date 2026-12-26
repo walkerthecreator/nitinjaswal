@@ -34,8 +34,13 @@ const links = [
 
 const outside = { target: "_blank", rel: "noopener noreferrer" };
 const firstSentence = (text: string) => text.split(/(?<=\.) /)[0];
-// "September 2024 - March 2025" to "Sep 2024 – Mar 2025"
-const shortDate = (date: string) => date.replace(/([A-Z][a-z]{2})[a-z]*(?= \d)/g, "$1").replace(" - ", " – ");
+// The kind of work goes beside the role, so the title is only the role.
+const jobs = workExperiences.map(({ title, company, date, summary, details, tools }) => {
+  const role = title.replace(/^Freelance | Intern$/g, "");
+  const place = company ?? (title.startsWith("Freelance") ? "Freelance" : "Internship");
+  const years = [...new Set(date.match(/\d{4}|Present/g))].join(" – ").replace("Present", "Now");
+  return { date, years, role, place, summary, details, tools };
+});
 
 export default async function SwarmPage() {
   const now = Date.now();
@@ -121,13 +126,15 @@ export default async function SwarmPage() {
           Experience
         </h2>
         <ol className="swarm-experience">
-          {workExperiences.map((work) => (
-            <li key={work.date} data-part="block">
-              <div>
-                <h3>{work.title}</h3>
-                {work.company && <p>{work.company}</p>}
-              </div>
-              <p>{shortDate(work.date)}</p>
+          {jobs.map(({ date, years, role, place, summary, details, tools }) => (
+            <li key={date} data-part="block">
+              <p className="swarm-years">{years}</p>
+              <h3>
+                {role} <span>{place}</span>
+              </h3>
+              <p className="swarm-built">{summary}</p>
+              {details && <p>{details}</p>}
+              {tools && <p className="swarm-tools">{tools.join(", ")}</p>}
             </li>
           ))}
         </ol>

@@ -2,6 +2,9 @@ export type WorkExperience = {
   title: string;
   date: string;
   company?: string;
+  summary: string;
+  details?: string;
+  tools?: string[];
   points?: string[];
 };
 
@@ -48,11 +51,15 @@ export const workExperiences: WorkExperience[] = [
   {
     title: "Freelance Full Stack Developer",
     date: "March 2025 - Present",
+    summary: "Product engineering across web, apps, and applied AI",
   },
   {
     title: "Full Stack Engineer",
     date: "September 2024 - March 2025",
     company: "Blockchain startup",
+    summary: "A white-label product for offsetting carbon emissions",
+    details:
+      "Clients could put their own name on it and plug it into what they already had. Updates arrived in real time through webhooks and callbacks, on a system designed with rate limiting, caching, and autoscaling.",
     points: [
       "Developed a whitelabel solution for offsetting carbon emissions with seamless integrations.",
       "Enabled real-time updates through configurable webhooks and callback mechanisms.",
@@ -63,6 +70,10 @@ export const workExperiences: WorkExperience[] = [
     title: "Full Stack Engineer",
     date: "June 2023 - June 2024",
     company: "Service-based company",
+    summary: "An image annotation tool for New Holland tractors",
+    details:
+      "People drew and labelled right on top of the photo, in the browser. Also helped build a real-time monitoring system over WebSockets.",
+    tools: ["Node.js", "MySQL", "Fabric.js", "WebSockets"],
     points: [
       "Built an image annotation tool for creating tractor annotations for New Holland.",
       "Used Node.js, MySQL, and Fabric.js as the core technology stack.",
@@ -72,6 +83,7 @@ export const workExperiences: WorkExperience[] = [
   {
     title: "Frontend Developer Intern",
     date: "January 2023 - June 2023",
+    summary: "New interfaces for client web applications",
     points: [
       "Revamped interfaces and improved user experience across client web applications.",
       "Contributed to applications using JavaScript, jQuery, CSS, HTML, and MySQL.",
@@ -81,6 +93,7 @@ export const workExperiences: WorkExperience[] = [
   {
     title: "Freelance Frontend Developer",
     date: "June 2022 - November 2023",
+    summary: "Client work, alongside the internship and first job",
   },
 ];
 

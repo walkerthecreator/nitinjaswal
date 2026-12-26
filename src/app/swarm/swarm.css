@@ -4,10 +4,13 @@
 .swarm-root {
   --paper: #fafafa;
   --ink: #0f0f0f;
+  --soft: #333333;
   --quiet: #6b6b6b;
+  --faint: #737373;
   --disc: #0f0f0f;
   --stone: #f5f4f2;
   --stone-edge: #e7e5e4;
+  --hit: #047857;
   position: relative;
   isolation: isolate;
   min-height: 100svh;
@@ -23,10 +26,13 @@
 .dark .swarm-root {
   --paper: #0b0b0b;
   --ink: #f2f2f2;
+  --soft: #d0d0d0;
   --quiet: #8f8f8f;
+  --faint: #7a7a7a;
   --disc: #181818;
   --stone: #131211;
   --stone-edge: #282524;
+  --hit: #10b981;
 }
 
 html:has(.swarm-root) body { background: #fafafa; }
@@ -102,8 +108,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-switch button { padding: 4px 0; color: var(--quiet); transition: color 0.2s; }
 .swarm-switch button:hover, .swarm-switch button[aria-pressed="true"] { color: var(--ink); }
 
-.swarm-year { --live: #10b981; --hit: #047857; position: relative; padding-bottom: 12px; cursor: default; }
-.dark .swarm-year { --hit: var(--live); }
+.swarm-year { --live: #10b981; position: relative; padding-bottom: 12px; cursor: default; }
 .swarm-year p { color: var(--quiet); font-variant-numeric: tabular-nums; }
 .swarm-number { display: block; width: 100%; fill: var(--ink); touch-action: pan-y; }
 .swarm-number + p { margin-top: 16px; }
@@ -160,9 +165,21 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 @keyframes swarm-sail { from { translate: -28px 0; opacity: 0; } }
 @keyframes swarm-in { from { opacity: 0; } }
 
-.swarm-experience li { display: flex; justify-content: space-between; gap: 24px; padding: 10px 0; }
-.swarm-experience p { color: var(--quiet); }
-.swarm-experience li > p { flex: none; font-variant-numeric: tabular-nums; }
+/* On the same two columns as the work, with the years where the pictures are. */
+.swarm-experience li { display: grid; grid-template-columns: minmax(0, 1fr) 168px; column-gap: 32px; align-items: baseline; padding: 16px 0; }
+.swarm-experience li > * { grid-column: 1; }
+.swarm-experience p { max-width: 48ch; margin-top: 8px; color: var(--quiet); text-wrap: pretty; }
+.swarm-experience h3 { transition: color 0.2s; }
+.swarm-experience h3 span { margin-left: 6px; color: var(--faint); font-size: 13px; font-weight: 400; }
+.swarm-experience .swarm-built { margin-top: 2px; color: var(--soft); }
+.swarm-experience .swarm-tools { font-size: 14px; }
+/* The job being looked at stays sharp and the others step back. */
+.swarm-experience li { transition: filter 0.25s, opacity 0.25s; }
+@media (hover: hover) {
+  .swarm-experience:has(li:hover) li:not(:hover) { filter: blur(2px); opacity: 0.5; }
+  .swarm-experience li:hover h3 { color: var(--hit); }
+}
+.swarm-experience .swarm-years { grid-area: 1 / 2; margin: 0; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 
 .swarm-stack { color: var(--quiet); text-wrap: pretty; }
 
@@ -224,7 +241,9 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
   .swarm-summary { font-size: 19px; }
   .swarm-work li > * { grid-template-columns: minmax(0, 1fr) 104px; gap: 20px; align-items: start; }
   .swarm-work img { margin-top: 5px; }
-  .swarm-experience li { display: block; }
+  .swarm-experience li { grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; }
+  .swarm-experience li > p:not(.swarm-years) { grid-column: 1 / -1; }
+  .swarm-experience h3 span { display: block; margin-left: 0; }
 }
 
 @media (max-width: 360px) {
@@ -240,7 +259,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 
 @media (prefers-reduced-motion: reduce) {
   .swarm-root [data-part] { visibility: visible; animation: none; }
-  .swarm-label, .swarm-label-tip { transition: none; }
+  .swarm-label, .swarm-label-tip, .swarm-experience :is(li, h3) { transition: none; }
   .swarm-roll > span, .swarm-year[data-seen] :is(.swarm-number g, .swarm-fleet svg) { animation: none !important; }
 }
 
