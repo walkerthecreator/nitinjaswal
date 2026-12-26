@@ -134,7 +134,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 
 @media (max-width: 640px) {
   .swarm-top { flex-direction: column; align-items: flex-start; }
-  .swarm-clock { flex-direction: row; align-items: baseline; gap: 10px; }
+  .swarm-clock { flex-direction: row; align-items: center; gap: 10px; }
 }
 
 @media (max-width: 560px) {

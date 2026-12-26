@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Image from "next/image";
 import { Fragment } from "react";
-import ShippingClock from "@/components/ShippingClock";
 import CareerLine from "@/components/swarm/CareerLine";
+import FlipClock from "@/components/swarm/FlipClock";
 import ReplayButton from "@/components/swarm/ReplayButton";
 import SwarmStage from "@/components/swarm/SwarmStage";
 import { profile, projects, skills, workExperiences } from "@/data/portfolio";
@@ -54,7 +54,7 @@ export default function SwarmPage() {
               <p data-part="role">{profile.role}</p>
             </div>
           </div>
-          <ShippingClock data-part="extra" className="swarm-clock" renderedAt={now} />
+          <FlipClock data-part="extra" className="swarm-clock" renderedAt={now} />
         </div>
         <CareerLine renderedAt={now} />
         <p className="swarm-summary">

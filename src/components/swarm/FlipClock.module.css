@@ -1,0 +1,23 @@
+/* A split-flap board, like the ones in old airports. Dark in both themes, like the avatar's disc. */
+.board { display: flex; align-items: flex-end; gap: 2px; perspective: 260px; }
+.point { width: 6px; color: var(--ink); line-height: 30px; text-align: center; }
+
+.flap { position: relative; width: 20px; height: 30px; border-radius: 3px; background: #0b0b0b; color: #f2f2f2; line-height: 30px; text-align: center; }
+.flap > span { position: absolute; inset: 0; border-radius: 3px; background: var(--flap); backface-visibility: hidden; }
+.top { --flap: #262626; clip-path: inset(0 0 calc(50% + 0.5px)); }
+.bottom { --flap: #1d1d1d; clip-path: inset(calc(50% + 0.5px) 0 0); }
+
+/* The old digit's top half falls away, then the new one's bottom half lands. */
+.fall { animation: fall calc(var(--flip) / 2) ease-in both; }
+.land { animation: land calc(var(--flip) / 2) calc(var(--flip) / 2) ease-out both; }
+@keyframes fall { to { transform: rotateX(-90deg); filter: brightness(0.6); } }
+@keyframes land { from { transform: rotateX(90deg); filter: brightness(1.5); } }
+
+@media (max-width: 360px) {
+  .flap { width: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fall { display: none; }
+  .land { animation: none; }
+}
