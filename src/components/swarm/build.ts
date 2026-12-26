@@ -8,7 +8,7 @@ export const AGENTS = ["claude", "codex", "figma"] as const;
 export type Agent = (typeof AGENTS)[number];
 
 const NAME = "NITIN JASWAL";
-// The name is set on every other line of the portrait's grid, so its dots are twice the size.
+// Each pixel of the name is four square blocks on the portrait's grid.
 const NAME_COLS = textCols(NAME) * 2;
 const NAME_TOP = ROWS + 8;
 export const SCREEN_ROWS = NAME_TOP + GLYPH_ROWS * 2;
@@ -32,7 +32,7 @@ type Point = { x: number; y: number };
 type Ease = (u: number) => number;
 type Key = Point & { t: number; ease: Ease };
 type Dot = Point & {
-  tone: number; // 0 to 1, or 2 for the solid dots of the name
+  tone: number; // 0 to 1, or 2 for the square blocks of the name
   agent: number;
   start: number;
   flight: number;
@@ -214,16 +214,18 @@ export function createBuild(stage: Stage) {
     });
     textPixels(NAME).forEach(({ col, row, letter }) => {
       const first = letter < surname;
-      dots.push({
-        x: box.x + (col * 2 + 1) * pitch,
-        y: nameY + (row * 2 + 1) * pitch,
-        tone: 2,
-        agent: first ? 0 : 1,
-        start: NAME_START + (first ? letter : letter - surname) * LETTER + rand() * 60,
-        flight: 240 + rand() * 160,
-        from: { x: 0, y: 0 },
-        curl: (rand() - 0.5) * 30,
-      });
+      for (let block = 0; block < 4; block++) {
+        dots.push({
+          x: box.x + (col * 2 + (block % 2) + 0.5) * pitch,
+          y: nameY + (row * 2 + (block >> 1) + 0.5) * pitch,
+          tone: 2,
+          agent: first ? 0 : 1,
+          start: NAME_START + (first ? letter : letter - surname) * LETTER + rand() * 60,
+          flight: 240 + rand() * 160,
+          from: { x: 0, y: 0 },
+          curl: (rand() - 0.5) * 30,
+        });
+      }
     });
 
     claude.to(NAME_START + surname * LETTER + 160, box.x - 10, nameY + 24 * pitch);
@@ -277,12 +279,13 @@ export function createBuild(stage: Stage) {
   };
 
   const radius = (tone: number) => {
-    if (tone > 1) return pitch * 0.88;
+    if (tone > 1) return pitch * 0.4;
     const area = dark ? Math.max(0.16, tone ** 1.15) : (1 - tone) ** 0.85;
     return area < 0.07 ? 0 : pitch * 0.5 * Math.sqrt(area);
   };
 
-  const dotTo = (x: number, y: number, r: number) => {
+  const dotTo = (x: number, y: number, r: number, square: boolean) => {
+    if (square) return ctx.rect(x - r, y - r, r * 2, r * 2);
     ctx.moveTo(x + r, y);
     ctx.arc(x, y, r, 0, Math.PI * 2);
   };
@@ -307,15 +310,16 @@ export function createBuild(stage: Stage) {
           r *= 1 + swell;
         }
       }
-      dotTo(x, y, r);
+      dotTo(x, y, r, dot.tone > 1);
     }
     ctx.fill();
   };
 
   const drawBuilding = () => {
     ctx.clearRect(0, 0, size.w, size.h);
-    // One path per colour, so thousands of dots stay cheap to fill.
-    const buckets: number[][] = Array.from({ length: AGENTS.length * 9 }, () => []);
+    // One path per colour, so thousands of dots stay cheap to fill. The second half holds the squares.
+    const shades = AGENTS.length * 9;
+    const buckets: number[][] = Array.from({ length: shades * 2 }, () => []);
     for (const dot of dots) {
       if (time < dot.start) continue;
       const u = clamp((time - dot.start) / dot.flight);
@@ -329,7 +333,7 @@ export function createBuild(stage: Stage) {
       const dy = dot.y - dot.from.y;
       const length = Math.hypot(dx, dy) || 1;
       const bend = (Math.sin(Math.PI * e) * dot.curl) / length;
-      buckets[dot.agent * 9 + Math.round(landed * 8)].push(
+      buckets[(dot.tone > 1 ? shades : 0) + dot.agent * 9 + Math.round(landed * 8)].push(
         dot.from.x + dx * e - dy * bend,
         dot.from.y + dy * e + dx * bend,
         r,
@@ -337,9 +341,9 @@ export function createBuild(stage: Stage) {
     }
     buckets.forEach((bucket, i) => {
       if (!bucket.length) return;
-      ctx.fillStyle = tints[Math.floor(i / 9)][i % 9];
+      ctx.fillStyle = tints[Math.floor((i % shades) / 9)][i % 9];
       ctx.beginPath();
-      for (let j = 0; j < bucket.length; j += 3) dotTo(bucket[j], bucket[j + 1], bucket[j + 2]);
+      for (let j = 0; j < bucket.length; j += 3) dotTo(bucket[j], bucket[j + 1], bucket[j + 2], i >= shades);
       ctx.fill();
     });
   };
