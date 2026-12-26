@@ -14,7 +14,7 @@
 @keyframes land { from { transform: rotateX(90deg); filter: brightness(1.5); } }
 
 @media (max-width: 360px) {
-  .flap { width: 18px; }
+  .flap { width: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

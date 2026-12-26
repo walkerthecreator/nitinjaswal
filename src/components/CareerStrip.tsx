@@ -22,10 +22,11 @@ type Props = {
   setMonth: (month: number | null) => void;
   className?: string;
   tickClassName?: string;
+  rest?: number; // how tall a bar stands when nothing is near it, as a share of its full height
 };
 
 // One tick for every month since the first job. Drag, hover or use the arrow keys to go back in time.
-export default function CareerStrip({ last, upcoming = 0, month, setMonth, className, tickClassName }: Props) {
+export default function CareerStrip({ last, upcoming = 0, month, setMonth, className, tickClassName, rest = 0.45 }: Props) {
   const end = last + upcoming;
   const months = Array.from({ length: end - FIRST + 1 }, (_, i) => FIRST + i);
   const soon = month !== null && month > last;
@@ -71,12 +72,12 @@ export default function CareerStrip({ last, upcoming = 0, month, setMonth, class
         const worked = tick <= last && jobs.some((candidate) => activeIn(candidate, tick));
         // The current job has no end, but its bars stop at this month.
         const lit = job ? tick <= last && activeIn(job, tick) : tick === month;
-        const rest = tick === last ? 0.76 : 0.45;
+        const least = tick === last ? rest + 0.31 : rest;
 
         return (
           <span key={tick} className="flex h-full items-end">
             <span
-              style={{ transform: `scaleY(${Math.max(rest, [1, 0.76, 0.6][distance] ?? 0)})` }}
+              style={{ transform: `scaleY(${Math.max(least, [1, 0.76, 0.6][distance] ?? 0)})` }}
               className={cn(
                 "h-6 w-px origin-bottom bg-foreground transition duration-150 ease-out motion-reduce:transition-none dark:bg-stone-100",
                 lit ? "opacity-90" : worked ? "opacity-30" : "opacity-10",

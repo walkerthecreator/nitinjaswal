@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { yearsShipping } from "@/lib/career";
 import styles from "./FlipClock.module.css";
 
-// Seven decimals of a year, so the last flap turns about every three seconds.
-const DECIMALS = 7;
+// The eighth decimal of a year changes three times a second, so the board only catches up once a
+// second: often enough to look live, with a rest between flips.
+const DECIMALS = 8;
+const BEAT = 1000;
 const FLIP = 420;
 // While the board settles, every flap runs through a few digits, and they stop from left to right.
 const RATTLE = 80;
@@ -45,7 +47,7 @@ export default function FlipClock({ renderedAt, ...props }: { renderedAt: number
     const keepTime = () => {
       setFlip(FLIP);
       setDigits(digitsAt(Date.now()));
-      timer = window.setTimeout(keepTime, 100);
+      timer = window.setTimeout(keepTime, BEAT);
     };
     const rattle = (step: number) => {
       const target = digitsAt(Date.now());

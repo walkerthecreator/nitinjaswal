@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Day } from "@/lib/github";
+import Popup from "./Popup";
 import { shipFor, slices } from "./ships";
 import { squares } from "./squares";
 
@@ -51,6 +52,7 @@ type View = keyof typeof VIEWS;
 export default function Contributions({ days }: { days: Day[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number } | null>(null);
+  const pointer = useRef({ x: 0, y: 0 });
   const [view, setView] = useState<View>("line");
   const [seen, setSeen] = useState(false);
   const [day, setDay] = useState<number | null>(null);
@@ -101,6 +103,7 @@ export default function Contributions({ days }: { days: Day[] }) {
     const over = target.closest("[data-month]")?.getAttribute("data-month") ?? null;
     // Between a ship's windows and masts, hold on to the day it was last on.
     if (!found && day !== null && target.closest(".swarm-fleet svg") && days[day].date.startsWith(over!)) return;
+    pointer.current = { x: event.clientX, y: event.clientY };
     setDay(found ? Number(found) : null);
     setMonth(over);
     if (over) setChosen(over);
@@ -124,7 +127,14 @@ export default function Contributions({ days }: { days: Day[] }) {
         <p>
           {format(id, { month: "short" })} <span>{count}</span>
         </p>
-        <p>{here ? `${picked.count} on ${format(picked.date, { month: "short", day: "numeric" })}` : ship.name}</p>
+        {/* Kept when empty, so nothing moves as days come and go. */}
+        <p>
+          {here && (
+            <>
+              <span className="swarm-hit">{picked.count}</span> on {format(picked.date, { month: "short", day: "numeric" })}
+            </>
+          )}
+        </p>
       </>
     );
   };
@@ -187,9 +197,14 @@ export default function Contributions({ days }: { days: Day[] }) {
               })}
             </svg>
             <p aria-hidden="true">
-              {picked
-                ? `${plural(picked.count)}, ${format(picked.date, { month: "short", day: "numeric", year: "numeric" })}`
-                : "in the last year"}
+              {picked ? (
+                <>
+                  <span className="swarm-hit">{picked.count}</span> on{" "}
+                  {format(picked.date, { month: "short", day: "numeric", year: "numeric" })}
+                </>
+              ) : (
+                "in the last year"
+              )}
             </p>
           </>
         )}
@@ -250,6 +265,8 @@ export default function Contributions({ days }: { days: Day[] }) {
             ))}
           </ul>
         )}
+
+        {picked && <Popup count={picked.count} at={pointer} />}
       </div>
     </>
   );
