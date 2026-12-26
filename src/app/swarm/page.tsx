@@ -3,10 +3,12 @@ import localFont from "next/font/local";
 import Image from "next/image";
 import { Fragment } from "react";
 import CareerLine from "@/components/swarm/CareerLine";
+import Contributions from "@/components/swarm/Contributions";
 import FlipClock from "@/components/swarm/FlipClock";
 import ReplayButton from "@/components/swarm/ReplayButton";
 import SwarmStage from "@/components/swarm/SwarmStage";
 import { profile, projects, skills, workExperiences } from "@/data/portfolio";
+import { getContributions } from "@/lib/github";
 import "./swarm.css";
 
 const geistPixel = localFont({
@@ -35,8 +37,9 @@ const firstSentence = (text: string) => text.split(/(?<=\.) /)[0];
 // "September 2024 - March 2025" to "Sep 2024 – Mar 2025"
 const shortDate = (date: string) => date.replace(/([A-Z][a-z]{2})[a-z]*(?= \d)/g, "$1").replace(" - ", " – ");
 
-export default function SwarmPage() {
+export default async function SwarmPage() {
   const now = Date.now();
+  const days = await getContributions();
 
   return (
     <SwarmStage className={geistPixel.variable}>
@@ -106,6 +109,12 @@ export default function SwarmPage() {
           })}
         </ul>
       </section>
+
+      {days.length > 0 && (
+        <section aria-labelledby="contributions">
+          <Contributions days={days} />
+        </section>
+      )}
 
       <section aria-labelledby="experience">
         <h2 id="experience" data-part="block">
