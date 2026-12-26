@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Image from "next/image";
 import { Fragment } from "react";
+import ShippingClock from "@/components/ShippingClock";
+import CareerLine from "@/components/swarm/CareerLine";
 import ReplayButton from "@/components/swarm/ReplayButton";
 import SwarmStage from "@/components/swarm/SwarmStage";
 import { profile, projects, skills, workExperiences } from "@/data/portfolio";
@@ -34,21 +36,27 @@ const firstSentence = (text: string) => text.split(/(?<=\.) /)[0];
 const shortDate = (date: string) => date.replace(/([A-Z][a-z]{2})[a-z]*(?= \d)/g, "$1").replace(" - ", " – ");
 
 export default function SwarmPage() {
+  const now = Date.now();
+
   return (
     <SwarmStage className={geistPixel.variable}>
       <header>
-        <div data-part="lockup" className="swarm-lockup">
-          <div
-            data-part="avatar"
-            className="swarm-avatar"
-            role="img"
-            aria-label={`${profile.name} against the sun, drawn in dots`}
-          />
-          <div>
-            <h1 data-part="name">{profile.name}</h1>
-            <p data-part="role">{profile.role}</p>
+        <div className="swarm-top">
+          <div data-part="lockup" className="swarm-lockup">
+            <div
+              data-part="avatar"
+              className="swarm-avatar"
+              role="img"
+              aria-label={`${profile.name} against the sun, drawn in dots`}
+            />
+            <div>
+              <h1 data-part="name">{profile.name}</h1>
+              <p data-part="role">{profile.role}</p>
+            </div>
           </div>
+          <ShippingClock data-part="extra" className="swarm-clock" renderedAt={now} />
         </div>
+        <CareerLine renderedAt={now} />
         <p className="swarm-summary">
           {profile.summary.split(" ").map((word, i) => (
             <Fragment key={i}>

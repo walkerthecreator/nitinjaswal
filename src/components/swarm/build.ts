@@ -7,26 +7,31 @@ import { textBlocks } from "./pixels";
 export const AGENTS = ["claude", "codex", "figma"] as const;
 export type Agent = (typeof AGENTS)[number];
 
-const FRAME = 300;
-const FRAME_DRAG = 380;
-const DISC = 820;
-const DISC_DRAG = 300;
-const SCAN_START = 900;
-const SCAN_PASS = 380;
+// All in milliseconds. Each agent's path needs its times in order, so keep the gaps when changing these.
+// The header goes up quickly.
+const FRAME = 110;
+const FRAME_DRAG = 220;
+const DISC = 350;
+const DISC_DRAG = 180;
+const SCAN_START = 400;
+const SCAN_PASS = 150;
 const PASSES = 3;
-const STEP_DOWN = 70;
+const STEP_DOWN = 30;
 const SCAN_END = SCAN_START + SCAN_PASS * PASSES;
-const NAME_START = SCAN_END + 200;
-const LETTER = 110;
-const ROLE_DROP = NAME_START + 360;
-const ROLE_DRAG = ROLE_DROP + 180;
-const ROLE_SET = ROLE_DRAG + 400;
-const SUMMARY_START = NAME_START + 900;
-const WORD = 30;
-const LINKS_START = SUMMARY_START + 420;
-const LINK_GAP = 110;
-const BLOCK_GAP = 95;
-const FADE = 700;
+const NAME_START = SCAN_END + 50;
+const LETTER = 50;
+const ROLE_DROP = NAME_START + 130;
+const ROLE_DRAG = ROLE_DROP + 60;
+const ROLE_SET = ROLE_DRAG + 220;
+// Everything under it takes a little longer.
+const SUMMARY_START = NAME_START + 300;
+const WORD = 26;
+const LINKS_START = SUMMARY_START + 300;
+const LINK_GAP = 95;
+const BLOCK_GAP = 130;
+const OUTLINE = 260;
+const LEAVE = 550;
+const CLOSE_UP = 300;
 const COLOR_MS = 600;
 
 // The avatar is always light dots on a dark disc, in either theme.
@@ -90,23 +95,18 @@ export type Stage = {
   avatar: HTMLElement;
   name: HTMLElement;
   role: HTMLElement;
+  extras: HTMLElement[]; // the counter and the career strip
   words: HTMLElement[];
   links: HTMLElement[];
   blocks: HTMLElement[]; // everything below the header
   frame: HTMLElement;
-  guide: HTMLElement;
   cursors: HTMLElement[];
 };
-
-function parseColor(value: string): Rgb {
-  const [r, g, b] = value.match(/[\d.]+/g)!.map(Number);
-  return [r, g, b];
-}
 
 const blend = (a: Rgb, b: Rgb, u: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * u)).join(",")})`;
 
 export function createBuild(stage: Stage) {
-  const { root, canvas, lockup, avatar, name, role, words, links, blocks, frame, guide, cursors } = stage;
+  const { root, canvas, lockup, avatar, name, role, extras, words, links, blocks, frame, cursors } = stage;
   const ctx = canvas.getContext("2d")!;
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -117,8 +117,7 @@ export function createBuild(stage: Stage) {
   let drift = 0;
   let box = { x: 0, y: 0, w: 0, h: 0 };
   let size = { w: 0, h: 0 };
-  // Colours from an agent's own to the finished one, for the avatar and for the name.
-  let tints: string[][] = [];
+  let ink = "";
 
   let playing = false;
   let time = 0;
@@ -141,14 +140,8 @@ export function createBuild(stage: Stage) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   };
 
-  const readColors = () => {
-    const ink = parseColor(getComputedStyle(root).color);
-    tints = [LIGHT, ink].flatMap((to) =>
-      cursors.map((cursor) => {
-        const from = parseColor(getComputedStyle(cursor).color);
-        return Array.from({ length: 9 }, (_, i) => blend(from, to, i / 8));
-      }),
-    );
+  const readInk = () => {
+    ink = getComputedStyle(root).color;
   };
 
   const plan = () => {
@@ -177,7 +170,7 @@ export function createBuild(stage: Stage) {
       .to(FRAME + FRAME_DRAG, box.x + box.w, box.y + box.h)
       .to(DISC, disc.x, disc.y)
       .to(DISC + DISC_DRAG, disc.x + disc.w, disc.y + disc.h)
-      .to(DISC + DISC_DRAG + 500, disc.x + disc.w * 0.8, box.y + box.h + 30);
+      .to(DISC + DISC_DRAG + 240, disc.x + disc.w * 0.8, box.y + box.h + 30);
 
     // Claude fills the top half of the avatar and Codex the bottom, in three passes each.
     const rows = SIZE / 2 / PASSES;
@@ -203,8 +196,8 @@ export function createBuild(stage: Stage) {
             square: false,
             color,
             agent,
-            start: start + STEP_DOWN + (forward ? along : 1 - along) * (SCAN_PASS - STEP_DOWN) - 60 + rand() * 120,
-            flight: 300 + rand() * 340,
+            start: start + STEP_DOWN + (forward ? along : 1 - along) * (SCAN_PASS - STEP_DOWN) - 20 + rand() * 40,
+            flight: 155 + rand() * 175,
             from: { x: 0, y: 0 },
             curl: (rand() - 0.5) * 60,
           });
@@ -229,8 +222,8 @@ export function createBuild(stage: Stage) {
         square: true,
         color: LIGHT,
         agent,
-        start: writtenAt(letter) + rand() * 70,
-        flight: 240 + rand() * 180,
+        start: writtenAt(letter) + rand() * 30,
+        flight: 130 + rand() * 100,
         from: { x: 0, y: 0 },
         curl: (rand() - 0.5) * 40,
       });
@@ -244,17 +237,17 @@ export function createBuild(stage: Stage) {
       .to(ROLE_DROP, roleX + drift, roleY)
       .hold(ROLE_DRAG)
       .to(ROLE_SET, roleX, roleY)
-      .hold(ROLE_SET + 120);
+      .hold(ROLE_SET + 60);
 
     // Claude writes the summary a word at a time.
     const summaryEnd = SUMMARY_START + words.length * WORD;
-    claude.hold(SUMMARY_START - 260);
+    claude.hold(SUMMARY_START - 40);
     wordBoxes.forEach((word, i) => {
       claude.to(SUMMARY_START + i * WORD, word.x + word.w + 4, word.y + word.h * 0.7, linear);
     });
 
     // Codex and Figma share the links.
-    codex.hold(LINKS_START - 420);
+    codex.hold(LINKS_START - 120);
     linkBoxes.forEach((link, i) => {
       const t = LINKS_START + i * LINK_GAP;
       paths[i % 2 ? 2 : 1].to(t, link.x + link.w * 0.6, link.y + link.h * 0.6).hold(t + 60);
@@ -269,10 +262,10 @@ export function createBuild(stage: Stage) {
     });
 
     const leave = blocksStart + onScreen.length * BLOCK_GAP + 120;
-    claude.hold(leave).to(leave + 620, -140, size.h * 0.4);
-    codex.hold(leave).to(leave + 620, size.w + 60, size.h * 0.55);
-    figma.hold(leave).to(leave + 620, size.w * 0.72, -60);
-    end = leave + 700;
+    claude.hold(leave).to(leave + LEAVE, -140, size.h * 0.4);
+    codex.hold(leave).to(leave + LEAVE, size.w + 60, size.h * 0.55);
+    figma.hold(leave).to(leave + LEAVE, size.w * 0.72, -60);
+    end = leave + LEAVE;
 
     dots.forEach((dot) => {
       const at = paths[dot.agent].at(dot.start);
@@ -287,25 +280,23 @@ export function createBuild(stage: Stage) {
       { t: FRAME, run: show(frame) },
       { t: DISC, run: show(avatar) },
       { t: ROLE_DROP, run: show(role, 2) },
-      { t: ROLE_SET - 60, run: show(guide) },
-      { t: ROLE_SET + 360, run: () => delete guide.dataset.on },
-      { t: ROLE_SET + 360, run: () => delete role.dataset.by },
+      ...extras.map((extra) => ({ t: ROLE_SET, run: show(extra) })),
+      { t: ROLE_SET + OUTLINE, run: () => delete role.dataset.by },
       ...words.map((word, i) => ({ t: SUMMARY_START + i * WORD, run: show(word) })),
       ...links.flatMap((link, i) => [
         { t: LINKS_START + i * LINK_GAP, run: show(link, i % 2 ? 2 : 1) },
-        { t: LINKS_START + i * LINK_GAP + 360, run: () => delete link.dataset.by },
+        { t: LINKS_START + i * LINK_GAP + OUTLINE, run: () => delete link.dataset.by },
       ]),
       ...blocks.flatMap((block, i) =>
         i < onScreen.length
           ? [
               { t: blocksStart + i * BLOCK_GAP, run: show(block, i % 3) },
-              { t: blocksStart + i * BLOCK_GAP + 300, run: () => delete block.dataset.by },
+              { t: blocksStart + i * BLOCK_GAP + OUTLINE, run: () => delete block.dataset.by },
             ]
           : [{ t: leave, run: show(block) }],
       ),
       { t: leave, run: () => delete frame.dataset.on },
     ].sort((a, b) => a.t - b.t);
-    guide.style.left = `${roleBox.x - 0.5}px`;
   };
 
   const trace = (x: number, y: number, r: number, square: boolean) => {
@@ -328,37 +319,29 @@ export function createBuild(stage: Stage) {
 
   const drawBuilding = () => {
     ctx.clearRect(0, 0, size.w, size.h);
-    // One path per colour, so thousands of dots stay cheap to fill.
-    const buckets: number[][] = tints.flatMap((shades) => shades.map(() => []));
-    for (const dot of dots) {
-      if (time < dot.start) continue;
-      const u = clamp((time - dot.start) / dot.flight);
-      const landed = clamp((time - dot.start - dot.flight) / FADE);
-      const e = settle(u);
-      const dx = dot.x - dot.from.x;
-      const dy = dot.y - dot.from.y;
-      const length = Math.hypot(dx, dy) || 1;
-      const bend = (Math.sin(Math.PI * e) * dot.curl) / length;
-      // Letters land as separate blocks, then close up into the type.
-      const r = dot.square ? dot.r * (0.78 + 0.22 * landed) : dot.r + (1 - u) * 0.6;
-      buckets[((dot.square ? AGENTS.length : 0) + dot.agent) * 9 + Math.round(landed * 8)].push(
-        dot.from.x + dx * e - dy * bend,
-        dot.from.y + dy * e + dx * bend,
-        r,
-      );
-    }
-    buckets.forEach((bucket, i) => {
-      if (!bucket.length) return;
-      ctx.fillStyle = tints[Math.floor(i / 9)][i % 9];
+    // One path for the avatar and one for the name, so thousands of dots stay cheap to fill.
+    for (const square of [false, true]) {
+      ctx.fillStyle = square ? ink : `rgb(${LIGHT.join(",")})`;
       ctx.beginPath();
-      const square = i >= AGENTS.length * 9;
-      for (let j = 0; j < bucket.length; j += 3) trace(bucket[j], bucket[j + 1], bucket[j + 2], square);
+      for (const dot of dots) {
+        if (dot.square !== square || time < dot.start) continue;
+        const u = clamp((time - dot.start) / dot.flight);
+        const landed = clamp((time - dot.start - dot.flight) / CLOSE_UP);
+        const e = settle(u);
+        const dx = dot.x - dot.from.x;
+        const dy = dot.y - dot.from.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const bend = (Math.sin(Math.PI * e) * dot.curl) / length;
+        // Letters land as separate blocks, then close up into the type.
+        const r = square ? dot.r * (0.78 + 0.22 * landed) : dot.r + (1 - u) * 0.6;
+        trace(dot.from.x + dx * e - dy * bend, dot.from.y + dy * e + dx * bend, r, square);
+      }
       ctx.fill();
-    });
+    }
   };
 
   const clearMarks = () =>
-    [frame, guide, avatar, role, ...words, ...links, ...blocks].forEach((el) => {
+    [frame, avatar, role, ...extras, ...words, ...links, ...blocks].forEach((el) => {
       delete el.dataset.on;
       delete el.dataset.by;
     });
@@ -375,8 +358,10 @@ export function createBuild(stage: Stage) {
   };
 
   const tick = (now: number) => {
-    // Capped, so a tab left in the background picks up where it was.
-    time += Math.min(50, now - last);
+    // Real time, so a slow device drops frames instead of playing in slow motion. A longer gap means
+    // the tab was in the background, and it picks up where it was.
+    const passed = now - last;
+    time += passed > 1000 ? 16 : passed;
     last = now;
     while (events.length && events[0].t <= time) events.shift()!.run();
     if (time >= end) return finish();
@@ -403,7 +388,7 @@ export function createBuild(stage: Stage) {
     avatar.style.transform = "";
     clearMarks();
     measure();
-    readColors();
+    readInk();
     plan();
     if (calm.matches) return finish();
     root.dataset.state = "build";
@@ -440,7 +425,7 @@ export function createBuild(stage: Stage) {
   };
 
   const resizes = new ResizeObserver(relayout);
-  const themes = new MutationObserver(readColors);
+  const themes = new MutationObserver(readInk);
   const skipOn = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
 
   play();

@@ -35,11 +35,11 @@ export default function SwarmStage({ className, children }: { className: string;
         avatar: find("avatar"),
         name,
         role: find("role"),
+        extras: all("extra"),
         words: all("word"),
         links: all("link"),
         blocks: all("block"),
         frame: find("frame"),
-        guide: find("guide"),
         cursors: all("cursor"),
       });
     });
@@ -57,7 +57,6 @@ export default function SwarmStage({ className, children }: { className: string;
 
       <div data-part="frame" aria-hidden="true" className="swarm-frame" />
       <canvas aria-hidden="true" />
-      <div data-part="guide" aria-hidden="true" className="swarm-guide" />
       {AGENTS.map((agent) => (
         <div key={agent} data-part="cursor" className="swarm-cursor" data-agent={agent} aria-hidden="true">
           <svg width="18" height="20" viewBox="0 0 18 20">

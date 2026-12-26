@@ -1,0 +1,18 @@
+/* Digits on wheels, turning like a mechanical odometer. Set --pitch to the height of one digit's window. */
+.wheels {
+  --pitch: 1.25em;
+  display: inline-flex;
+  line-height: var(--pitch);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Digits fade in and out at the edges, as if the wheel curves away. */
+.wheel {
+  height: var(--pitch);
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 25% 75%, transparent);
+}
+
+/* The digits are generated, so they stay out of copied text. */
+.wheel > span { display: block; will-change: transform; }
+.wheel > span::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0"; white-space: pre; }
