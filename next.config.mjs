@@ -2,7 +2,7 @@
 // that switches between them, stays available in `next dev`.
 const isProduction = process.env.NODE_ENV === "production";
 const LIVE_VERSION = "/lab/mac";
-const HIDDEN = ["/agent", "/lab", LIVE_VERSION];
+const HIDDEN = ["/agent", "/lab", "/swarm", LIVE_VERSION];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
