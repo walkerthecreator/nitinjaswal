@@ -8,6 +8,9 @@ const MOVED = { source: "/swarm", destination: "/", permanent: false };
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // 90 is for the movie posters, which are full of small type.
+  images: { qualities: [75, 90] },
+
   async rewrites() {
     if (!isProduction) return [];
     // Before files, so it wins over the human portfolio at app/page.tsx.
