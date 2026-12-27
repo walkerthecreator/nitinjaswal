@@ -72,8 +72,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className={`${GeistSans.className} ${GeistSans.variable} bg-background text-foreground text-sm`}>
-        {/* The live site has one version, so there is nothing to switch between. */}
-        {process.env.NODE_ENV !== "production" && <Nav />}
+        <Nav />
         {children}
         <Analytics/>
         </body>

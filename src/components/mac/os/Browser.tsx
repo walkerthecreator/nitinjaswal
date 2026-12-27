@@ -229,12 +229,9 @@ export default function Browser({ live, hideCursor, onFocus, onBusy, onCursor }:
 
       <div className="mac-browser-status">
         <span>{loading ? "Loading…" : "Document: Done."}</span>
-        {/* On the live site these pages only open in here: a new tab would land on the Mac again. */}
-        {process.env.NODE_ENV !== "production" && (
-          <a href={path} target="_blank" rel="noopener noreferrer">
-            Open in new tab
-          </a>
-        )}
+        <a href={path} target="_blank" rel="noopener noreferrer">
+          Open in new tab
+        </a>
       </div>
     </div>
   );
