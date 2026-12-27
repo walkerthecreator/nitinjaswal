@@ -4,7 +4,7 @@
 export type Ship = { name: string; from: number; art: string[] };
 
 // From the smallest up. A month sails the biggest one its contributions reach.
-const fleet: Ship[] = [
+export const fleet: Ship[] = [
   {
     name: "Message in a bottle",
     from: 0,

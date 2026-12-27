@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import CareerLine from "@/components/swarm/CareerLine";
 import Contributions from "@/components/swarm/Contributions";
 import FlipClock from "@/components/swarm/FlipClock";
+import Harbour from "@/components/swarm/Harbour";
 import ReplayButton from "@/components/swarm/ReplayButton";
 import SwarmStage from "@/components/swarm/SwarmStage";
 import { geistPixel } from "@/components/swarm/font";
@@ -169,8 +170,16 @@ export default async function HumanPage() {
       </section>
 
       <footer data-part="block">
+        <Harbour />
+        <h2>Let&rsquo;s ship something</h2>
         <p>{profile.availability}</p>
-        <ReplayButton />
+        <div className="swarm-actions">
+          <a href={profile.links.calendar} {...outside}>
+            Book a call
+          </a>
+          <a href={profile.links.email}>Email me</a>
+          <ReplayButton />
+        </div>
       </footer>
     </SwarmStage>
   );

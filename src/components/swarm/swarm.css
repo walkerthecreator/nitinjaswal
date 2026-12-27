@@ -1,4 +1,4 @@
-/* Styles for the human page, and for the others and blogs pages that match it. Scoped to
+/* Styles for the human page, and for the others page that matches it. Scoped to
    .swarm-root so they don't leak once loaded. */
 
 /* One narrow column in the middle of the page. Everything in it starts on the same left edge. */
@@ -195,9 +195,34 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
   .swarm-tool:hover { color: var(--ink); }
 }
 
-.swarm-root footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin-top: 88px; }
-.swarm-root footer button { color: var(--quiet); transition: color 0.2s; }
-.swarm-root footer button:hover { color: var(--ink); }
+/* The page ends at sea, from one side of the window to the other. --px is one dot and the gap after it. */
+.swarm-root footer { --px: 5px; --trim: var(--quiet); position: relative; isolation: isolate; margin: 40px calc(50% - 50vw) -120px; padding: 72px max(20px, calc(50vw - 320px)) calc(69 * var(--px)); overflow: clip; }
+.swarm-root footer h2 { --block: 2px; margin-bottom: 18px; }
+.swarm-root footer > p { max-width: 34ch; color: var(--soft); font-size: 20px; letter-spacing: -0.015em; text-wrap: balance; }
+.swarm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 26px; }
+.swarm-actions > * { display: flex; align-items: center; height: 44px; border-radius: 22px; transition: color 0.2s, background-color 0.2s, border-color 0.2s, transform 0.1s; }
+.swarm-actions a { padding: 0 20px; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); font-weight: 500; }
+.swarm-actions a:active { transform: scale(0.97); }
+.swarm-root .swarm-actions a:first-child { border-color: transparent; background: var(--ink); color: var(--paper); }
+.swarm-root .swarm-actions :focus-visible { border-radius: 22px; }
+.swarm-actions button { margin-left: 10px; color: var(--quiet); }
+@media (hover: hover) {
+  .swarm-actions a:last-of-type:hover { border-color: var(--ink); }
+  .swarm-actions button:hover { color: var(--ink); }
+}
+/* Pointing at the call puts the ships' lights on. */
+.swarm-root footer:has(.swarm-actions a:first-child:is(:hover, :focus-visible)) { --trim: #10b981; }
+
+.swarm-harbour { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+.swarm-harbour svg { position: absolute; bottom: 0; left: calc(50% - 120 * var(--px)); width: calc(240 * var(--px)); max-width: none; height: calc(124 * var(--px)); overflow: visible; }
+.swarm-harbour :is(.swarm-moon, .swarm-glint) { right: max(24px, calc(50% - 97 * var(--px))); left: auto; width: calc(13 * var(--px)); }
+.swarm-harbour .swarm-moon { top: 90px; bottom: auto; height: calc(13 * var(--px)); }
+.swarm-harbour .swarm-glint { height: calc(29 * var(--px)); opacity: 0.5; }
+.swarm-trim { fill: var(--trim); transition: fill 0.25s; }
+.swarm-root .swarm-convoy { animation: swarm-leave 150s linear infinite; }
+@keyframes swarm-leave { to { transform: translateX(calc(300 * var(--px))); } }
+.swarm-night, .dark .swarm-day { display: none; }
+.dark .swarm-night { display: inline; }
 
 /* Hidden until an agent puts it down. If the script never starts, it shows up by itself. */
 .swarm-root :is([data-part="avatar"], [data-part="name"], [data-part="role"], [data-part="extra"], [data-part="word"], [data-part="link"], [data-part="block"]) { visibility: hidden; animation: swarm-show 0s 6s forwards; }
@@ -248,6 +273,9 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
   .swarm-docks { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .swarm-fleet { --px: 3px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 0; font-size: 13px; }
   .swarm-root h1 { --block: 1.5px; }
+  .swarm-root footer { --px: 4px; }
+  .swarm-root footer > p { font-size: 19px; }
+  .swarm-actions button { margin-left: 0; }
   .swarm-lockup { gap: 16px; }
   .swarm-avatar { width: 60px; }
   .swarm-summary { font-size: 19px; }
@@ -263,6 +291,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
   .swarm-fleet { --px: 2.7px; }
   .swarm-fleet[data-view="single"] { --px: 5px; }
   .swarm-root h1 { --block: 1.25px; }
+  .swarm-root footer h2 { --block: 1.75px; }
 }
 
 @media (hover: none) {
@@ -273,6 +302,8 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
   .swarm-root [data-part] { visibility: visible; animation: none; }
   .swarm-label, .swarm-label-tip, .swarm-experience :is(li, h3) { transition: none; }
   .swarm-roll > span, .swarm-year[data-seen] :is(.swarm-number g, .swarm-fleet svg) { animation: none !important; }
+  .swarm-root .swarm-convoy { animation: none; }
+  .swarm-actions > *, .swarm-trim { transition: none; }
 }
 
 /* Without JavaScript there is no canvas to draw the avatar. */
