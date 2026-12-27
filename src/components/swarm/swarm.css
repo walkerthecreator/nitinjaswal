@@ -103,6 +103,22 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-links a:hover { color: var(--ink); }
 
 .swarm-work li > * { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 32px; align-items: center; padding: 16px 0; }
+/* The logos are the same height, and stand in the line of the name. --s is their size. */
+.swarm-work h3:has(.swarm-mark) { display: flex; align-items: center; gap: 0.25em; margin-bottom: 6px; }
+.swarm-mark { --s: 22px; flex: none; width: var(--s); height: var(--s); margin-right: 6px; }
+.swarm-tile { border-radius: 6px; background: #211f1c; color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+.swarm-orb { position: relative; border-radius: 50%; font-size: var(--s); background: radial-gradient(circle at 32% 26%, #3d5cff, #1a3bff 38%, #1230f2 68%, #0d24d6); box-shadow: inset -0.05em -0.07em 0.14em rgb(4 12 120 / 0.45), inset 0.04em 0.05em 0.1em rgb(140 160 255 / 0.35); }
+.swarm-orb::before, .swarm-orb::after { content: ""; position: absolute; top: 32%; width: 15.5%; height: 35%; border-radius: 50%; background: radial-gradient(ellipse at 42% 30%, #fff, #f6f7ff 45%, #d9dfff 85%, #c3ccff); transform-origin: 50% 55%; animation: swarm-look 7s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+.swarm-orb::before { left: 27%; }
+.swarm-orb::after { right: 26.5%; }
+/* A glance to the left with a blink, one down at the page, and one to the right. */
+@keyframes swarm-look {
+  0%, 12%, 92%, 100% { transform: none; }
+  18%, 34%, 40%, 52% { transform: translate(-0.07em, 0.01em); }
+  37% { transform: translate(-0.07em, 0.01em) scaleY(0.12); }
+  58%, 70% { transform: translate(-0.02em, 0.06em); }
+  76%, 86% { transform: translate(0.07em, 0); }
+}
 .swarm-work p { max-width: 42ch; color: var(--quiet); text-wrap: pretty; }
 .swarm-work img { width: 100%; aspect-ratio: 21 / 10; object-fit: cover; object-position: top; border-radius: 6px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
 
@@ -336,6 +352,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .swarm-orb::before, .swarm-orb::after { animation: none; }
   .swarm-root [data-part] { visibility: visible; animation: none; }
   .swarm-label, .swarm-label-tip, .swarm-experience :is(li, h3) { transition: none; }
   .swarm-roll > span, .swarm-year[data-seen] :is(.swarm-number g, .swarm-fleet svg) { animation: none !important; }

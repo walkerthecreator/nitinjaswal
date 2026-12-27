@@ -4,6 +4,7 @@ import CareerLine from "@/components/swarm/CareerLine";
 import Contributions from "@/components/swarm/Contributions";
 import FlipClock from "@/components/swarm/FlipClock";
 import Harbour from "@/components/swarm/Harbour";
+import Mark from "@/components/swarm/Mark";
 import ReplayButton from "@/components/swarm/ReplayButton";
 import SwarmStage from "@/components/swarm/SwarmStage";
 import { geistPixel } from "@/components/swarm/font";
@@ -99,6 +100,7 @@ export default async function HumanPage() {
               <>
                 <div>
                   <h3>
+                    <Mark project={project.title} />
                     {project.title}
                     {project.live && <span aria-hidden="true"> ↗</span>}
                   </h3>
