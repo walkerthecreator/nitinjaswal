@@ -49,9 +49,16 @@ export const skills = [
 
 export const workExperiences: WorkExperience[] = [
   {
-    title: "Contract Full Stack Developer",
+    title: "Contract Product Engineer",
     date: "March 2025 - Present",
-    summary: "Product engineering across web, apps, and applied AI",
+    summary: "A catalog enrichment platform for B2B companies",
+    details:
+      "We help companies fix their catalogs and manage them easily. I built the enrichment pipelines, MCP tools and plugins, so agents can work on the catalog too.",
+    points: [
+      "Building a catalog enrichment platform for B2B companies.",
+      "Built enrichment pipelines that fix catalogs and make them easier to manage.",
+      "Built MCP tools and plugins so agents can work on the catalog too.",
+    ],
   },
   {
     title: "Full Stack Engineer",
