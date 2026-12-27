@@ -15,7 +15,7 @@
   width: 100vw;
   display: flex;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   pointer-events: none;
 }
 
@@ -30,8 +30,8 @@
 }
 
 .glass {
-  height: 52px;
-  border-radius: 26px;
+  height: 40px;
+  border-radius: 20px;
   background: var(--glass);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
@@ -45,17 +45,17 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(260px, calc(100vw - 84px));
-  padding: 4px;
+  width: min(210px, calc(100vw - 70px));
+  padding: 3px;
 }
 
 .bubble {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: calc((100% - 8px) / 3);
-  height: 44px;
-  border-radius: 22px;
+  top: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  height: 34px;
+  border-radius: 17px;
   background: var(--bubble);
   transform: translateX(calc(var(--at) * 100%));
   /* Settles like a spring with no bounce, and turns around from wherever it is. */
@@ -67,8 +67,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  border-radius: 22px;
-  font-size: 14px;
+  border-radius: 17px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: 0;
   transition: color 0.2s, transform 0.15s ease-out;
@@ -77,15 +77,20 @@
 .tab[data-on] { color: var(--text-on); }
 
 .theme {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
-  width: 52px;
+  width: 40px;
   transition: color 0.2s, transform 0.15s ease-out;
   -webkit-tap-highlight-color: transparent;
 }
-.theme svg { width: 18px; height: 18px; }
+.theme svg { width: 16px; height: 16px; }
 .theme:disabled svg { opacity: 0.4; }
+
+/* The bar is slim, so each button can be pressed a little outside its edge. */
+.tab::after, .theme::after { content: ""; position: absolute; inset: -6px 0; }
+.theme::after { inset: -3px; }
 
 .tab:active, .theme:active:not(:disabled) { transform: scale(0.95); }
 .tab:focus-visible, .theme:focus-visible { outline: 2px solid var(--text-on); outline-offset: -3px; }

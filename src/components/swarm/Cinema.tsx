@@ -39,7 +39,7 @@ const person = mask(viewer);
 const TURN = 3000;
 const GAP = 10; // between a poster and its card
 const EDGE = 8; // of the window
-const BAR = 72; // the nav along the bottom of it
+const BAR = 60; // the nav along the bottom of it
 
 // Every film on one screen. The light moves along them by itself, and pointing at one, tapping it or
 // tabbing to it brings up its card.
