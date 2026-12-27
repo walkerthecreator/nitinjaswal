@@ -11,7 +11,6 @@ const pages = [
   { href: "/agent", label: "Agent" },
   // Opens the list of other versions, and stays lit while one of them is open.
   { href: "/others", label: "Others", within: ["/lab/mac", "/space", "/classic"] },
-  { href: "/blogs", label: "Blogs" },
 ];
 
 export default function Nav() {

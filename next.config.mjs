@@ -2,7 +2,7 @@
 // that switches between them, stays available in `next dev`.
 const isProduction = process.env.NODE_ENV === "production";
 const LIVE_VERSION = "/lab/mac";
-const HIDDEN = ["/agent", "/others", "/blogs", "/classic", "/lab", LIVE_VERSION];
+const HIDDEN = ["/agent", "/others", "/classic", "/lab", LIVE_VERSION];
 // The human page used to live here.
 const MOVED = { source: "/swarm", destination: "/", permanent: false };
 
