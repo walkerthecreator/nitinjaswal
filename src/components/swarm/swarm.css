@@ -62,7 +62,11 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-root h1 { --block: 2px; margin-left: calc(var(--block) * -2); white-space: nowrap; }
 .swarm-root h2 { --block: 1px; margin-left: calc(var(--block) * -2); margin-bottom: 20px; }
 .swarm-root h3 { font-weight: 500; }
-.swarm-root section { margin-top: 88px; }
+/* The first section stays near the header. After it the breaks are far wider than any space inside a
+   section, and the footer gets the widest, so that it comes into view on its own. */
+.swarm-root { --break: 136px; }
+.swarm-root section { margin-top: var(--break); }
+.swarm-root header + section { margin-top: 88px; }
 
 /* Name and role on the left, the counter on the right. Both stand on the same two lines. */
 .swarm-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
@@ -100,9 +104,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 
 .swarm-work li > * { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 32px; align-items: center; padding: 16px 0; }
 .swarm-work p { max-width: 42ch; color: var(--quiet); text-wrap: pretty; }
-/* Like the avatar, the screenshots wait in grey and take on their colour under the pointer. */
-.swarm-work img { width: 100%; aspect-ratio: 21 / 10; object-fit: cover; object-position: top; border-radius: 6px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); filter: grayscale(1); transition: filter 0.5s; }
-.swarm-work li:hover img, .swarm-work a:focus-visible img { filter: none; }
+.swarm-work img { width: 100%; aspect-ratio: 21 / 10; object-fit: cover; object-position: top; border-radius: 6px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
 
 .swarm-intro + section { margin-top: 64px; }
 .swarm-head > p { color: var(--quiet); font-size: 14px; }
@@ -226,7 +228,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 }
 
 /* The page ends at sea, from one side of the window to the other. --px is one dot and the gap after it. */
-.swarm-root footer { --px: 5px; --trim: var(--quiet); position: relative; isolation: isolate; margin: 40px calc(50% - 50vw) -120px; padding: 72px max(20px, calc(50vw - 320px)) calc(69 * var(--px)); overflow: clip; }
+.swarm-root footer { --px: 5px; --trim: var(--quiet); position: relative; isolation: isolate; margin: calc(var(--break) + 40px) calc(50% - 50vw) -120px; padding: 72px max(20px, calc(50vw - 320px)) calc(69 * var(--px)); overflow: clip; }
 .swarm-root footer h2 { --block: 2px; margin-bottom: 18px; }
 .swarm-root footer > p { max-width: 34ch; color: var(--soft); font-size: 20px; letter-spacing: -0.015em; text-wrap: balance; }
 .swarm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 26px; }
@@ -299,6 +301,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 }
 
 @media (max-width: 560px) {
+  .swarm-root { --break: 112px; }
   .swarm-fleet[data-view="single"] { --px: 6px; }
   .swarm-docks { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .swarm-fleet { --px: 3px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 0; font-size: 13px; }
@@ -328,7 +331,6 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 }
 
 @media (hover: none) {
-  .swarm-work img { filter: none; }
   /* A tap on the card puts it away, instead of reaching the poster under it. */
   .swarm-card[data-open] { pointer-events: auto; }
 }
