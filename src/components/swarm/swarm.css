@@ -1,4 +1,5 @@
-/* Styles for the /swarm route. Scoped to .swarm-root so they don't leak once loaded. */
+/* Styles for the human page, and for the others and blogs pages that match it. Scoped to
+   .swarm-root so they don't leak once loaded. */
 
 /* One narrow column in the middle of the page. Everything in it starts on the same left edge. */
 .swarm-root {
@@ -92,6 +93,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-avatar { flex: none; width: 72px; aspect-ratio: 1; border-radius: 50%; background: var(--disc); transform-origin: 0 0; }
 
 .swarm-summary { margin-top: 28px; font-size: 20px; line-height: 1.5; letter-spacing: -0.015em; text-wrap: pretty; }
+.swarm-intro { margin: 14px 0 32px; color: var(--quiet); }
 .swarm-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 18px; color: var(--quiet); }
 .swarm-links a { padding: 8px 0; transition: color 0.2s; }
 .swarm-links a:hover { color: var(--ink); }

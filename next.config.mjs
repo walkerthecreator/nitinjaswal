@@ -2,7 +2,9 @@
 // that switches between them, stays available in `next dev`.
 const isProduction = process.env.NODE_ENV === "production";
 const LIVE_VERSION = "/lab/mac";
-const HIDDEN = ["/agent", "/lab", "/swarm", LIVE_VERSION];
+const HIDDEN = ["/agent", "/others", "/blogs", "/classic", "/lab", LIVE_VERSION];
+// The human page used to live here.
+const MOVED = { source: "/swarm", destination: "/", permanent: false };
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -13,9 +15,10 @@ const nextConfig = {
   },
 
   async redirects() {
-    if (!isProduction) return [];
+    if (!isProduction) return [MOVED];
     // Temporary, so browsers don't remember them if a version comes back.
     return [
+      MOVED,
       ...HIDDEN.map((source) => ({ source, destination: "/", permanent: false })),
       {
         source: "/space",
