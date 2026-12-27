@@ -99,33 +99,28 @@ export const workExperiences: WorkExperience[] = [
 
 export const projects: Project[] = [
   {
-    title: "AI Interview Prep",
-    photo: "/images/interview.png",
-    description: "A generative AI interview practice platform currently in development.",
-    tech: ["Next.js", "Gemini", "PostgreSQL", "shadcn/ui", "Stripe"],
+    title: "Fleet",
+    photo: "/images/fleet.png",
+    live: "https://fleet.nitinjaswal.space",
+    description:
+      "A Mac menu bar app that tells you when an AI coding agent is waiting on you. One click takes you to it, and nothing leaves your Mac.",
+    tech: ["Swift", "SwiftUI", "AppKit"],
   },
   {
-    title: "RateMyPG",
-    photo: "/images/ratemypg.png",
-    live: "https://ratemypg-gamma.vercel.app",
+    title: "Peek",
+    photo: "/images/peek.png",
+    live: "https://peek.xyz",
     description:
-      "A Next.js platform for discovering and anonymously reviewing PG accommodations. It uses server-side rendering, caching, debounced search, and NextAuth with JWT and OAuth authentication.",
-    tech: ["Next.js", "Tailwind CSS", "MongoDB"],
+      "A Chrome extension that interviews you inside LeetCode. It watches you code, asks follow-up questions, and writes you a debrief when the round ends.",
+    tech: ["TypeScript", "Next.js", "PostgreSQL"],
   },
   {
-    title: "Skulltrooper",
-    photo: "/images/skulltrooper.png",
-    live: "https://skulltrooper.in",
+    title: "Fuse",
+    photo: "/images/fuse.png",
+    live: "https://www.npmjs.com/package/fuse-dev",
     description:
-      "A focused landing page built with HTML and Tailwind CSS, with Formik-powered forms for reliable lead capture.",
-    tech: ["HTML", "Tailwind CSS", "JavaScript"],
-  },
-  {
-    title: "Indian Spokesman",
-    photo: "/images/indian.png",
-    description:
-      "A Canadian-market news publishing platform built from scratch with server-side rendering, debounced input, pagination, responsive layouts, and VPS deployment.",
-    tech: ["Node.js", "EJS", "MongoDB", "Tailwind CSS"],
+      "A terminal app where two AI models, like Claude and Codex, debate your task. A neutral judge settles it, and you get one plan to approve.",
+    tech: ["TypeScript", "Node.js", "Ink"],
   },
 ];
 

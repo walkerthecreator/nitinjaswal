@@ -42,7 +42,6 @@ const otherTools = [
 ];
 
 const outside = { target: "_blank", rel: "noopener noreferrer" };
-const firstSentence = (text: string) => text.split(/(?<=\.) /)[0];
 // The kind of work goes beside the role, so the title is only the role.
 const jobs = workExperiences.map(({ title, company, date, summary, details, tools }) => {
   const role = title.replace(/^Contract | Intern$/g, "");
@@ -103,7 +102,7 @@ export default async function HumanPage() {
                     {project.title}
                     {project.live && <span aria-hidden="true"> ↗</span>}
                   </h3>
-                  <p>{firstSentence(project.description)}</p>
+                  <p>{project.description}</p>
                 </div>
                 <Image src={project.photo} alt="" width={336} height={160} loading="eager" />
               </>
