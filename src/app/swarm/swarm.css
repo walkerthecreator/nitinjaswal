@@ -181,7 +181,16 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 }
 .swarm-experience .swarm-years { grid-area: 1 / 2; margin: 0; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 
-.swarm-stack { color: var(--quiet); text-wrap: pretty; }
+.swarm-stack { text-wrap: pretty; }
+.swarm-stack p { word-spacing: 0.06em; }
+.swarm-stack ul { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; color: var(--quiet); }
+.swarm-tool { white-space: nowrap; transition: color 0.2s; }
+.swarm-tool img { display: inline; width: 1em; height: 1em; margin-right: 6px; vertical-align: -0.14em; object-fit: contain; }
+.swarm-stack p img { margin-right: 3px; }
+.dark .swarm-tool img[data-black] { filter: invert(1); }
+@media (hover: hover) {
+  .swarm-tool:hover { color: var(--ink); }
+}
 
 .swarm-root footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin-top: 88px; }
 .swarm-root footer button { color: var(--quiet); transition: color 0.2s; }

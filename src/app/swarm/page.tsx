@@ -32,6 +32,29 @@ const links = [
   { label: "Book a call", href: profile.links.calendar },
 ];
 
+const blackLogos = new Set(["next-mark.svg", "langchain.svg", "expressjs.svg", "vercel-mark.svg", "codex.svg"]);
+
+function Tool({ icon, title }: { icon: string; title: string }) {
+  return (
+    <span className="swarm-tool">
+      <Image src={`/${icon}`} alt="" width={16} height={16} data-black={blackLogos.has(icon) || undefined} />
+      {title}
+    </span>
+  );
+}
+
+// The sentence names these, so the list under it leaves them out.
+const named = new Set(["TypeScript", "Next.js", "PostgreSQL"]);
+const otherTools = [
+  ...skills.filter(({ title }) => !named.has(title)),
+  { icon: "expressjs.svg", title: "Express" },
+  { icon: "mongodb.svg", title: "MongoDB" },
+  { icon: "vercel-mark.svg", title: "Vercel" },
+  { icon: "figma.svg", title: "Figma" },
+  { icon: "claude-code.svg", title: "Claude Code" },
+  { icon: "codex.svg", title: "Codex" },
+];
+
 const outside = { target: "_blank", rel: "noopener noreferrer" };
 const firstSentence = (text: string) => text.split(/(?<=\.) /)[0];
 // The kind of work goes beside the role, so the title is only the role.
@@ -144,9 +167,20 @@ export default async function SwarmPage() {
         <h2 id="stack" data-part="block">
           Stack
         </h2>
-        <p data-part="block" className="swarm-stack">
-          {skills.map((skill) => skill.title).join(", ")}
-        </p>
+        <div data-part="block" className="swarm-stack">
+          <p>
+            I pick tools to fit the problem. Lately that&rsquo;s <Tool icon="typescript.svg" title="TypeScript" />,{" "}
+            <Tool icon="python.svg" title="Python" />, <Tool icon="next-mark.svg" title="Next.js" /> and{" "}
+            <Tool icon="postgresql.svg" title="Postgres" />.
+          </p>
+          <ul>
+            {otherTools.map((tool) => (
+              <li key={tool.title}>
+                <Tool {...tool} />
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <footer data-part="block">
