@@ -253,10 +253,8 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-actions a:active { transform: scale(0.97); }
 .swarm-root .swarm-actions a:first-child { border-color: transparent; background: var(--ink); color: var(--paper); }
 .swarm-root .swarm-actions :focus-visible { border-radius: 22px; }
-.swarm-actions button { margin-left: 10px; color: var(--quiet); }
 @media (hover: hover) {
   .swarm-actions a:last-of-type:hover { border-color: var(--ink); }
-  .swarm-actions button:hover { color: var(--ink); }
 }
 /* Pointing at the call puts the ships' lights on. */
 .swarm-root footer:has(.swarm-actions a:first-child:is(:hover, :focus-visible)) { --trim: #10b981; }
@@ -324,7 +322,6 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
   .swarm-root h1 { --block: 1.5px; }
   .swarm-root footer { --px: 4px; }
   .swarm-root footer > p { font-size: 19px; }
-  .swarm-actions button { margin-left: 0; }
   .swarm-lockup { gap: 16px; }
   .swarm-avatar { width: 60px; }
   .swarm-summary { font-size: 19px; }

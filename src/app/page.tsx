@@ -5,7 +5,6 @@ import Contributions from "@/components/swarm/Contributions";
 import FlipClock from "@/components/swarm/FlipClock";
 import Harbour from "@/components/swarm/Harbour";
 import Mark from "@/components/swarm/Mark";
-import ReplayButton from "@/components/swarm/ReplayButton";
 import SwarmStage from "@/components/swarm/SwarmStage";
 import { geistPixel } from "@/components/swarm/font";
 import { profile, projects, skills, workExperiences } from "@/data/portfolio";
@@ -179,7 +178,6 @@ export default async function HumanPage() {
             Book a call
           </a>
           <a href={profile.links.email}>Email me</a>
-          <ReplayButton />
         </div>
       </footer>
     </SwarmStage>

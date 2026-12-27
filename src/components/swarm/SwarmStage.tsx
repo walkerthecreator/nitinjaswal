@@ -5,8 +5,6 @@ import { AGENTS, createBuild } from "./build";
 
 const LABELS = { claude: "Claude", codex: "Codex", figma: "Figma" };
 
-export const REPLAY = "swarm:replay";
-
 // The page itself, plus the agents that put it together. Whatever they place is marked data-part.
 export default function SwarmStage({ className, children }: { className: string; children: React.ReactNode }) {
   const rootRef = useRef<HTMLElement>(null);
@@ -20,7 +18,6 @@ export default function SwarmStage({ className, children }: { className: string;
     const name = find("name");
     let build: ReturnType<typeof createBuild> | undefined;
     let gone = false;
-    const replay = () => build?.play();
 
     // The name is built from the letters themselves, so its typeface has to be there first.
     const { fontWeight, fontFamily } = getComputedStyle(name);
@@ -43,10 +40,8 @@ export default function SwarmStage({ className, children }: { className: string;
         cursors: all("cursor"),
       });
     });
-    window.addEventListener(REPLAY, replay);
     return () => {
       gone = true;
-      window.removeEventListener(REPLAY, replay);
       build?.destroy();
     };
   }, []);

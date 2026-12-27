@@ -436,7 +436,6 @@ export function createBuild(stage: Stage) {
   skipOn.forEach((type) => window.addEventListener(type, skip, { passive: true }));
 
   return {
-    play,
     destroy() {
       cancelAnimationFrame(raf);
       resizes.disconnect();
