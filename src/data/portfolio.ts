@@ -109,7 +109,6 @@ export const projects: Project[] = [
   {
     title: "Peek",
     photo: "/images/peek.png",
-    live: "https://peek.xyz",
     description:
       "A Chrome extension that interviews you inside LeetCode. It watches you code, asks follow-up questions, and writes you a debrief when the round ends.",
     tech: ["TypeScript", "Next.js", "PostgreSQL"],
