@@ -143,7 +143,8 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 /* One row across the whole window. It scrolls between the two edges of the page's column. */
 .swarm-fleet[data-view="line"] { --edge: max(20px, calc(50vw - 320px)); display: flex; margin-inline: calc(50% - 50vw); padding-inline: var(--edge); overflow-x: auto; scrollbar-width: none; cursor: grab; user-select: none; mask: linear-gradient(90deg, transparent, #000 min(12%, var(--edge)) calc(100% - min(12%, var(--edge))), transparent); }
 .swarm-fleet[data-view="line"]:active { cursor: grabbing; }
-.swarm-fleet[data-view="line"] li { flex: none; min-width: 104px; }
+/* It opens on the latest months, so those sail in first. */
+.swarm-fleet[data-view="line"] li { --turn: calc(11 - var(--at)); flex: none; min-width: 104px; }
 .swarm-fleet[data-view="line"] li > div { padding-right: calc(8 * var(--px)); }
 .swarm-fleet[data-view="line"] li:last-child > div { padding-right: 0; }
 
@@ -160,7 +161,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 
 /* The number fills in a day at a time, and the ships sail in behind it. */
 .swarm-year:not([data-seen]) :is(.swarm-number g, .swarm-fleet svg) { visibility: hidden; }
-.swarm-year[data-seen] .swarm-fleet svg { animation: swarm-sail 0.9s calc(0.5s + var(--at) * 0.07s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards, swarm-bob 3.2s calc(var(--at) * -0.7s) steps(1) infinite; }
+.swarm-year[data-seen] .swarm-fleet svg { animation: swarm-sail 0.6s calc(0.1s + var(--turn, var(--at)) * 0.05s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards, swarm-bob 3.2s calc(var(--at) * -0.7s) steps(1) infinite; }
 .swarm-year[data-seen] .swarm-number g { animation: swarm-in 0.3s calc(var(--at) * 0.9s) backwards; }
 @keyframes swarm-sail { from { translate: -28px 0; opacity: 0; } }
 @keyframes swarm-in { from { opacity: 0; } }

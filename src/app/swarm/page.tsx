@@ -59,8 +59,8 @@ const outside = { target: "_blank", rel: "noopener noreferrer" };
 const firstSentence = (text: string) => text.split(/(?<=\.) /)[0];
 // The kind of work goes beside the role, so the title is only the role.
 const jobs = workExperiences.map(({ title, company, date, summary, details, tools }) => {
-  const role = title.replace(/^Freelance | Intern$/g, "");
-  const place = company ?? (title.startsWith("Freelance") ? "Freelance" : "Internship");
+  const role = title.replace(/^Contract | Intern$/g, "");
+  const place = company ?? (title.startsWith("Contract") ? "Contract" : "Internship");
   const years = [...new Set(date.match(/\d{4}|Present/g))].join(" – ").replace("Present", "Now");
   return { date, years, role, place, summary, details, tools };
 });

@@ -22,7 +22,7 @@ export const profile = {
   summary:
     "I design and ship durable software products, owning architecture, product decisions, and delivery from first principles through production. My current focus is web platforms, apps, and applied AI.",
   availability:
-    "Open to freelance, part-time, collaborative, and full-time opportunities.",
+    "Open to contract, collaborative, and full-time opportunities.",
   focus: "Product engineering across web, apps, and applied AI.",
   links: {
     email: "mailto:nitinjaswal2616@gmail.com",
@@ -49,7 +49,7 @@ export const skills = [
 
 export const workExperiences: WorkExperience[] = [
   {
-    title: "Freelance Full Stack Developer",
+    title: "Contract Full Stack Developer",
     date: "March 2025 - Present",
     summary: "Product engineering across web, apps, and applied AI",
   },
@@ -91,7 +91,7 @@ export const workExperiences: WorkExperience[] = [
     ],
   },
   {
-    title: "Freelance Frontend Developer",
+    title: "Contract Frontend Developer",
     date: "June 2022 - November 2023",
     summary: "Client work, alongside the internship and first job",
   },
