@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 
 export type Film = {
@@ -8,7 +8,7 @@ export type Film = {
   by: string;
   /** A 2:3 file in public/images/movies. */
   poster: string;
-  /** The colour the screen throws on the seats. */
+  /** The colour it throws on the seats. */
   glow: string;
 };
 
@@ -36,74 +36,107 @@ const mask = (art: string[]) => {
 const seats = mask(seat);
 const person = mask(viewer);
 
-const TURN = 5000;
+const TURN = 3000;
+const GAP = 10; // between a poster and its card
+const EDGE = 8; // of the window
+const BAR = 72; // the nav along the bottom of it
 
-// One film at a time on the screen. It moves on by itself until someone picks a film.
+// Every film on one screen. The light moves along them by itself, and pointing at one, tapping it or
+// tabbing to it brings up its card.
 export default function Cinema({ films }: { films: Film[] }) {
-  const [at, setAt] = useState(0);
-  const [held, setHeld] = useState(false);
-  const [picked, setPicked] = useState(false);
+  const [lit, setLit] = useState(0);
+  const [open, setOpen] = useState(false);
+  const cinema = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLUListElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
+
+  const show = (i: number) => {
+    setLit(i);
+    setOpen(true);
+  };
 
   useEffect(() => {
-    if (held || picked || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setTimeout(() => setAt((at + 1) % films.length), TURN);
-    return () => clearTimeout(timer);
-  }, [at, held, picked, films.length]);
+    if (open) {
+      const close = (event: Event) => {
+        if (event instanceof KeyboardEvent ? event.key === "Escape" : !grid.current!.contains(event.target as Node)) setOpen(false);
+      };
+      document.addEventListener("pointerdown", close);
+      document.addEventListener("keydown", close);
+      return () => {
+        document.removeEventListener("pointerdown", close);
+        document.removeEventListener("keydown", close);
+      };
+    }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setLit((now) => (now + 1) % films.length), TURN);
+    return () => clearInterval(timer);
+  }, [open, films.length]);
+
+  // Above the poster if there is room, or on the side that has more of it.
+  useLayoutEffect(() => {
+    const opening = !wasOpen.current;
+    wasOpen.current = open;
+    if (!open) return;
+    const el = card.current!;
+    const frame = cinema.current!.getBoundingClientRect();
+    const spot = grid.current!.children[lit].getBoundingClientRect();
+    const middle = spot.left + spot.width / 2;
+    const left = Math.max(EDGE, Math.min(document.documentElement.clientWidth - EDGE - el.offsetWidth, middle - el.offsetWidth / 2));
+    const height = el.offsetHeight + GAP;
+    const floor = window.innerHeight - BAR;
+    const fits = spot.top - height >= EDGE;
+    const above = fits || spot.top - EDGE > floor - spot.bottom;
+    const top = above ? EDGE : Math.min(floor - el.offsetHeight, spot.bottom + GAP);
+
+    // It opens in place, and only slides from there.
+    if (opening) el.style.transitionProperty = "opacity, scale";
+    // Above, it is held by its foot, so a longer title makes it grow upwards.
+    el.style.translate = `${left - frame.left}px ${fits ? `calc(${spot.top - GAP - frame.top}px - 100%)` : `${top - frame.top}px`}`;
+    el.style.transformOrigin = `${middle - left}px ${above ? "100%" : "0"}`;
+    if (opening) {
+      el.getBoundingClientRect();
+      el.style.transitionProperty = "";
+    }
+  }, [open, lit]);
+
+  const { title, by, poster, glow } = films[lit];
 
   return (
-    <div className="swarm-cinema" style={{ "--swarm-glow": films[at].glow } as CSSProperties}>
-      <div
-        className="swarm-screen"
-        onPointerEnter={(event) => event.pointerType === "mouse" && setHeld(true)}
-        onPointerLeave={() => setHeld(false)}
-        onFocus={() => setHeld(true)}
-        onBlur={() => setHeld(false)}
-      >
-        <div className="swarm-haze" aria-hidden="true">
-          {films.map(({ poster }, i) => (
-            <Image key={poster} src={`/images/movies/${poster}`} alt="" width={90} height={135} sizes="45px" data-on={i === at || undefined} />
-          ))}
+    <div ref={cinema} className="swarm-cinema" style={{ "--swarm-glow": glow } as CSSProperties}>
+      <ul ref={grid} className="swarm-screen" onPointerLeave={(event) => event.pointerType === "mouse" && setOpen(false)}>
+        {films.map((film, i) => (
+          <li key={film.poster}>
+            <button
+              type="button"
+              aria-label={`${film.title}, ${film.by}`}
+              data-lit={i === lit || undefined}
+              onPointerEnter={(event) => event.pointerType === "mouse" && show(i)}
+              onFocus={(event) => event.currentTarget.matches(":focus-visible") && show(i)}
+              onBlur={() => setOpen(false)}
+              onClick={(event) => {
+                const again = open && i === lit && (event.nativeEvent as PointerEvent).pointerType === "touch";
+                if (again) setOpen(false);
+                else show(i);
+              }}
+            >
+              <Image src={`/images/movies/${film.poster}`} alt="" width={128} height={192} sizes="64px" />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {/* The small poster is already here, so it stands in until the sharp one arrives. */}
+      <div ref={card} className="swarm-card" data-open={open || undefined} aria-hidden="true">
+        <div>
+          <Image key={poster} src={`/images/movies/${poster}`} alt="" width={128} height={192} sizes="64px" />
+          {open && <Image key={`${poster} sharp`} src={`/images/movies/${poster}`} alt="" width={304} height={456} sizes="152px" quality={90} />}
         </div>
-        <div className="swarm-poster" aria-hidden="true">
-          {films.map(({ poster }, i) => (
-            <Image
-              key={poster}
-              src={`/images/movies/${poster}`}
-              alt=""
-              width={454}
-              height={681}
-              sizes="(max-width: 560px) 44vw, 227px"
-              quality={90}
-              loading={i === 0 ? "eager" : "lazy"}
-              data-on={i === at || undefined}
-            />
-          ))}
-        </div>
-        <div className="swarm-film" aria-live={picked ? "polite" : "off"}>
-          <h3>{films[at].title}</h3>
-          <p>{films[at].by}</p>
-        </div>
-        <ul className="swarm-picks">
-          {films.map(({ title, poster }, i) => (
-            <li key={poster}>
-              <button
-                type="button"
-                aria-label={title}
-                aria-pressed={i === at}
-                onClick={() => {
-                  setAt(i);
-                  setPicked(true);
-                }}
-              >
-                <Image src={`/images/movies/${poster}`} alt="" width={90} height={135} sizes="45px" />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <p>{title}</p>
+        <p>{by}</p>
       </div>
 
       <div className="swarm-light" aria-hidden="true" />
-      <div className="swarm-row" data-row="back" style={seats} aria-hidden="true" />
       <div className="swarm-viewer" style={person} aria-hidden="true" />
       <div className="swarm-row" style={seats} aria-hidden="true" />
     </div>
