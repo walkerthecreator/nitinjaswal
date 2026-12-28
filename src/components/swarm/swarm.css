@@ -97,7 +97,6 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-avatar { flex: none; width: 72px; aspect-ratio: 1; border-radius: 50%; background: var(--disc); transform-origin: 0 0; }
 
 .swarm-summary { margin-top: 28px; font-size: 20px; line-height: 1.5; letter-spacing: -0.015em; text-wrap: pretty; }
-.swarm-intro { margin: 14px 0 32px; color: var(--quiet); }
 .swarm-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 18px; color: var(--quiet); }
 .swarm-links a { padding: 8px 0; transition: color 0.2s; }
 .swarm-links a:hover { color: var(--ink); }
@@ -123,7 +122,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 .swarm-work p { max-width: 42ch; color: var(--quiet); text-wrap: pretty; }
 .swarm-work img { width: 100%; aspect-ratio: 21 / 10; object-fit: cover; object-position: top; border-radius: 6px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
 
-.swarm-intro + section { margin-top: 64px; }
+.swarm-root h1 + section { margin-top: 0; }
 .swarm-head > p { color: var(--quiet); font-size: 14px; }
 .swarm-head:has(+ .swarm-cinema) { margin-bottom: 24px; }
 
@@ -132,7 +131,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
 @property --swarm-glow { syntax: "<color>"; inherits: true; initial-value: #8f8f8f; }
 .swarm-cinema { --throw: 60px; --seat: #b5b0ab; position: relative; padding-bottom: 132px; transition: --swarm-glow 0.6s; }
 .dark .swarm-cinema { --seat: #3d3833; }
-.swarm-screen { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; padding: 12px; border-radius: 6px; background: var(--stone); box-shadow: 0 0 0 1px var(--stone-edge); }
+.swarm-screen { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; padding: 14px; border-radius: 6px; background: var(--stone); box-shadow: 0 0 0 1px var(--stone-edge); }
 .swarm-screen button { display: block; width: 100%; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); transition: box-shadow 0.3s; }
 .swarm-screen [data-lit] { box-shadow: 0 0 0 2px var(--ink); }
 .swarm-root .swarm-screen button:focus-visible { outline-offset: 2px; border-radius: 4px; }
@@ -329,7 +328,7 @@ html.dark:has(.swarm-root) body { background: #0b0b0b; }
   .swarm-work li > * { grid-template-columns: minmax(0, 1fr) 104px; gap: 20px; align-items: start; }
   .swarm-work img { margin-top: 5px; }
   .swarm-cinema { --throw: 40px; }
-  .swarm-screen { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); }
+  .swarm-screen { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 8px; padding: 12px; }
   .swarm-experience li { grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; }
   .swarm-experience li > p:not(.swarm-years) { grid-column: 1 / -1; }
   .swarm-experience h3 span { display: block; margin-left: 0; }

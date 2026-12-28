@@ -66,8 +66,8 @@ const versions = [
 export default function OthersPage() {
   return (
     <main className={`swarm-root ${geistPixel.variable}`} data-state="done">
-      <h1>Others</h1>
-      <p className="swarm-intro">What I get up to away from work, and earlier versions of this site.</p>
+      {/* The bar already says where you are, so the title is only for screen readers. */}
+      <h1 className="sr-only">Others</h1>
 
       <section aria-labelledby="movies">
         <div className="swarm-head">

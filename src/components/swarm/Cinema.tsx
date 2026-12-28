@@ -36,6 +36,7 @@ const mask = (art: string[]) => {
 const seats = mask(seat);
 const person = mask(viewer);
 
+const SMALL = "(max-width: 560px) 64px, 80px"; // a poster in the grid
 const TURN = 3000;
 const GAP = 10; // between a poster and its card
 const EDGE = 8; // of the window
@@ -120,7 +121,7 @@ export default function Cinema({ films }: { films: Film[] }) {
                 else show(i);
               }}
             >
-              <Image src={`/images/movies/${film.poster}`} alt="" width={128} height={192} sizes="64px" />
+              <Image src={`/images/movies/${film.poster}`} alt="" width={128} height={192} sizes={SMALL} />
             </button>
           </li>
         ))}
@@ -129,7 +130,7 @@ export default function Cinema({ films }: { films: Film[] }) {
       {/* The small poster is already here, so it stands in until the sharp one arrives. */}
       <div ref={card} className="swarm-card" data-open={open || undefined} aria-hidden="true">
         <div>
-          <Image key={poster} src={`/images/movies/${poster}`} alt="" width={128} height={192} sizes="64px" />
+          <Image key={poster} src={`/images/movies/${poster}`} alt="" width={128} height={192} sizes={SMALL} />
           {open && <Image key={`${poster} sharp`} src={`/images/movies/${poster}`} alt="" width={304} height={456} sizes="152px" quality={90} />}
         </div>
         <p>{title}</p>
