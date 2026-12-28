@@ -89,9 +89,9 @@ export default async function HumanPage() {
         </nav>
       </header>
 
-      <section aria-labelledby="work">
-        <h2 id="work" data-part="block">
-          Work
+      <section aria-labelledby="tools">
+        <h2 id="tools" data-part="block">
+          Personal tools
         </h2>
         <ul className="swarm-work">
           {projects.map((project) => {
@@ -101,7 +101,7 @@ export default async function HumanPage() {
                   <h3>
                     <Mark project={project.title} />
                     {project.title}
-                    {project.live && <span aria-hidden="true"> ↗</span>}
+                    {project.live ? <span aria-hidden="true"> ↗</span> : <span className="swarm-soon">Coming soon</span>}
                   </h3>
                   <p>{project.description}</p>
                 </div>

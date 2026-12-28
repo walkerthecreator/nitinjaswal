@@ -131,7 +131,7 @@ export default function AgentPage() {
                     </ExpandedLink>
                   </div>
                 ) : (
-                  <p>- Status: No public URL available</p>
+                  <p>- Status: Coming soon</p>
                 )}
               </section>
             ))}

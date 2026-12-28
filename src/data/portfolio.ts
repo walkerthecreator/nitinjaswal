@@ -123,7 +123,6 @@ export const projects: Project[] = [
   {
     title: "Fuse",
     photo: "/images/fuse.png",
-    live: "https://www.npmjs.com/package/fuse-dev",
     description:
       "A terminal app where two AI models, like Claude and Codex, debate your task. A neutral judge settles it, and you get one plan to approve.",
     tech: ["TypeScript", "Node.js", "Ink"],
@@ -147,7 +146,7 @@ export function getAgentMarkdown() {
         `### ${project.title}`,
         `- Summary: ${project.description}`,
         `- Stack: ${project.tech.join(", ")}`,
-        project.live ? `- Live: ${project.live}` : "- Status: No public URL available",
+        project.live ? `- Live: ${project.live}` : "- Status: Coming soon",
       ].join("\n"),
     )
     .join("\n\n");

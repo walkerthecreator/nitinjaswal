@@ -116,7 +116,7 @@ export const workItems: FinderItem[] = projects.map((project, index) => ({
   id: `project-${index}`,
   label: project.title,
   icon: "project",
-  columns: [project.tech.slice(0, 2).join(", "), project.live ? "Live" : "In progress"],
+  columns: [project.tech.slice(0, 2).join(", "), project.live ? "Live" : "Coming soon"],
 }));
 
 // ---------------------------------------------------------------- Documents
@@ -137,7 +137,7 @@ export function ProjectView({ index, px }: { index: number; px: number }) {
             Visit site
           </a>
         ) : (
-          <span className="mac-btn is-disabled">In progress</span>
+          <span className="mac-btn is-disabled">Coming soon</span>
         )}
       </div>
     </article>

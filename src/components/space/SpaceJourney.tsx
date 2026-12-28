@@ -163,7 +163,7 @@ export default function SpaceJourney() {
                   <div className="flex items-baseline justify-between gap-4">
                     <p className="text-[16px] font-medium">{project.title}</p>
                     {!project.live && (
-                      <span className={cn(mono, "shrink-0 text-[10px] uppercase tracking-[0.14em] text-white/35")}>In progress</span>
+                      <span className={cn(mono, "shrink-0 text-[10px] uppercase tracking-[0.14em] text-white/35")}>Coming soon</span>
                     )}
                   </div>
                   <p className="mt-2 text-[13.5px] leading-relaxed text-white/60">{project.description}</p>

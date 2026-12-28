@@ -132,7 +132,7 @@ export default function ClassicPage() {
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   ) : (
-                    <p className="mt-7 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground dark:text-stone-600 xl:mt-auto">Private / In progress</p>
+                    <p className="mt-7 text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground dark:text-stone-600 xl:mt-auto">Coming soon</p>
                   )}
                 </div>
               </div>
