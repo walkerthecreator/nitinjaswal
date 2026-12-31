@@ -13,6 +13,16 @@ export type Metrics = {
   compact: boolean;
 };
 
+// How many CSS pixels each screen pixel takes once the camera has arrived on a wide view:
+// the screen fills nearly the whole height. Bitmap patterns are crispest at a whole number of
+// device pixels per screen pixel, so snap down to one when that costs little; when it would
+// leave the screen much smaller (a 1x display, say), keep the exact size instead.
+export function restingScale(vw: number, vh: number, dpr = 1) {
+  const target = Math.min((0.92 * vh) / SCREEN_H, (0.94 * vw) / SCREEN_W);
+  const snapped = Math.floor(target * dpr) / dpr;
+  return snapped >= 0.85 * target ? snapped : target;
+}
+
 // Portrait, or a phone on its side.
 export const isCompact = (vw: number, vh: number) => vw < vh || vh < 500;
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { deform, rounded, roundedRectPath } from "./shapes";
-import { floppyLabelTexture, legendAtlas } from "./textures";
+import { legendAtlas } from "./textures";
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -236,27 +236,5 @@ export function buildDeskMat(material: THREE.Material, stitchMaterial?: THREE.Ma
     trim.userData.noShadow = true;
     group.add(trim);
   }
-  return group;
-}
-
-export function buildFloppy() {
-  const group = new THREE.Group();
-  const shell = new THREE.MeshPhysicalMaterial({ color: "#2b2d31", roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.4 });
-  const metal = new THREE.MeshStandardMaterial({ color: "#b8bcc2", metalness: 1, roughness: 0.32 });
-  const dark = new THREE.MeshStandardMaterial({ color: "#121212", roughness: 0.6 });
-
-  const body = new THREE.Mesh(rounded(0.09, 0.0033, 0.094, 0.0012, 2), shell);
-  body.position.y = 0.00165;
-  const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.0037, 0.036), metal);
-  shutter.position.set(-0.004, 0.00185, -0.029);
-  const window = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.0038, 0.017), dark);
-  window.position.set(0.006, 0.00185, -0.032);
-  const label = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.07, 0.044),
-    new THREE.MeshStandardMaterial({ map: floppyLabelTexture(), roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1 }),
-  );
-  label.rotation.x = -Math.PI / 2;
-  label.position.set(0, 0.0034, 0.02);
-  group.add(body, shutter, window, label);
   return group;
 }
