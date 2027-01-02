@@ -9,6 +9,7 @@ const modes = [
   { href: "/", label: "Human" },
   { href: "/agent", label: "Agent" },
   { href: "/space", label: "Space" },
+  { href: "/swarm", label: "Swarm" },
 ];
 
 export default function Nav() {

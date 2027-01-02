@@ -1,0 +1,80 @@
+.swarm-font :is(h1, h2, h3) {
+  font-family: var(--font-averia), Georgia, serif;
+}
+
+.swarm-grid {
+  background-image: radial-gradient(circle, rgba(24, 24, 27, 0.14) 0.9px, transparent 0.9px);
+  background-size: 20px 20px;
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .swarm-grid {
+  background-image: radial-gradient(circle, rgba(244, 244, 245, 0.11) 0.9px, transparent 0.9px);
+}
+
+.swarm-cursor-node {
+  will-change: transform, opacity;
+}
+
+.swarm-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 0.95em;
+  margin-left: 2px;
+  vertical-align: -0.1em;
+  border-radius: 1px;
+  animation: swarm-caret-blink 780ms steps(2, start) infinite;
+}
+
+@keyframes swarm-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.swarm-tether {
+  stroke-dasharray: 4 5;
+  animation: swarm-dash-flow 700ms linear infinite;
+}
+
+@keyframes swarm-dash-flow {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.swarm-skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted)) 0%,
+    hsl(var(--muted-foreground) / 0.12) 50%,
+    hsl(var(--muted)) 100%
+  );
+  background-size: 220% 100%;
+  animation: swarm-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes swarm-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swarm-caret,
+  .swarm-tether,
+  .swarm-skeleton-shimmer {
+    animation: none;
+  }
+}
